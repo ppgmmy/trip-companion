@@ -50,6 +50,7 @@ import {
   WeekLoggingGoalPanel,
   TodayCategoryLeaderPanel,
   TodaySpendDayRankPanel,
+  TodayLowSpendTripRankPanel,
   LedgerSummaryBar,
   PinnedBudgetAlert,
   PayerPaymentBreakdown,
@@ -1032,6 +1033,8 @@ export default function ExpenseTab({
             />
 
             <TodaySpendDayRankPanel trip={trip} expenses={expenses} />
+
+            <TodayLowSpendTripRankPanel trip={trip} expenses={expenses} />
 
             <TodayCategoryChips
               trip={trip}

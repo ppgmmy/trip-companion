@@ -91,9 +91,10 @@
     "median-pace-forecast",
     "over-budget-day-streak",
     "budget-recovery-route",
-    "today-weekday-trip-benchmark"
+    "today-weekday-trip-benchmark",
+    "today-low-spend-trip-rank"
   ],
-  "updatedAt": "2026-11-28T18:09:36.153Z",
-  "lastFeatureId": "today-vs-trip-pace",
-  "lastTitle": "今日 vs 至今日均"
+  "updatedAt": "2026-11-29T02:15:00.000Z",
+  "lastFeatureId": "today-low-spend-trip-rank",
+  "lastTitle": "今日慳費排名"
 }

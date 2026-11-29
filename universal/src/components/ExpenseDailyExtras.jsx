@@ -3709,6 +3709,207 @@ export function TodaySpendDayRankPanel({ trip, expenses }) {
   );
 }
 
+export function TodayLowSpendTripRankPanel({ trip, expenses }) {
+  const todayId = toDateId(new Date());
+
+  const stats = useMemo(() => {
+    const elapsed = elapsedTripDateIds(trip).filter((d) => d <= todayId);
+    const dayRows = elapsed
+      .map((dateId) => ({ dateId, total: sumByDate(expenses, dateId) }))
+      .filter((d) => d.total > 0)
+      .sort((a, b) => a.total - b.total);
+
+    const todayTotal = sumByDate(expenses, todayId);
+    if (dayRows.length === 0 && todayTotal <= 0) return null;
+
+    const rank = todayTotal > 0 ? dayRows.findIndex((d) => d.dateId === todayId) + 1 : 0;
+    const lowDay = dayRows[0] ?? null;
+    const loggedDays = dayRows.length;
+    const isLowest = rank === 1 && todayTotal > 0;
+    const tiedLowest =
+      isLowest && dayRows.filter((d) => d.total === todayTotal).length > 1;
+    const gapToLow =
+      lowDay && todayTotal > 0 && !isLowest ? Math.max(0, todayTotal - lowDay.total) : 0;
+    const secondLow = dayRows.length > 1 ? dayRows[1] : null;
+    const leadOverSecond =
+      isLowest && secondLow && todayTotal < secondLow.total
+        ? Math.max(0, secondLow.total - todayTotal)
+        : 0;
+
+    const totalsAsc = dayRows.map((d) => d.total).sort((a, b) => a - b);
+    let median = 0;
+    if (totalsAsc.length) {
+      const mid = Math.floor(totalsAsc.length / 2);
+      median =
+        totalsAsc.length % 2 === 1
+          ? totalsAsc[mid]
+          : (totalsAsc[mid - 1] + totalsAsc[mid]) / 2;
+    }
+
+    const prevLowDay =
+      isLowest && !tiedLowest && dayRows.length >= 2 && dayRows[0].dateId === todayId
+        ? dayRows[1]
+        : null;
+
+    return {
+      todayTotal,
+      rank,
+      loggedDays,
+      lowDay,
+      isLowest,
+      tiedLowest,
+      gapToLow,
+      leadOverSecond,
+      secondLow,
+      median,
+      prevLowDay,
+    };
+  }, [expenses, trip, todayId]);
+
+  if (!isFeatureEnabled("today-low-spend-trip-rank")) return null;
+  if (!stats) return null;
+
+  const {
+    todayTotal,
+    rank,
+    loggedDays,
+    lowDay,
+    isLowest,
+    tiedLowest,
+    gapToLow,
+    leadOverSecond,
+    median,
+    prevLowDay,
+  } = stats;
+
+  if (loggedDays === 0) return null;
+
+  const maxBar = Math.max(todayTotal, lowDay?.total ?? 0, median, 1);
+  const todayBar = Math.max(6, Math.round((todayTotal / maxBar) * 100));
+  const lowBar = lowDay ? Math.max(6, Math.round((lowDay.total / maxBar) * 100)) : 0;
+  const medianBar = median > 0 ? Math.max(6, Math.round((median / maxBar) * 100)) : 0;
+
+  let headline = todayTotal > 0 ? `第 ${rank} 慳` : "今日未記帳";
+  let headlineClass = "text-ink";
+  if (isLowest && loggedDays >= 2 && !tiedLowest) {
+    headline = "旅程慳費新低 🌿";
+    headlineClass = "text-jade-deep";
+  } else if (isLowest && tiedLowest && loggedDays >= 2) {
+    headline = "並列最低支出日";
+    headlineClass = "text-jade";
+  } else if (isLowest && loggedDays === 1) {
+    headline = "首個有支出日";
+    headlineClass = "text-jade-deep";
+  } else if (todayTotal === 0) {
+    headlineClass = "text-ink-faint";
+  } else if (rank <= 3 && loggedDays >= 4) {
+    headline = `慳費前三 · 第 ${rank}`;
+    headlineClass = "text-jade";
+  }
+
+  let insight = "對照旅程各日使費，睇今日係咪慳油日";
+  let insightClass = "text-ink-soft";
+  if (todayTotal === 0 && lowDay) {
+    insight = `目前最低係 ${formatShortDate(lowDay.dateId)} · ${formatMoney(lowDay.total, trip.targetCurrency)}`;
+    insightClass = "text-ink-faint";
+  } else if (isLowest && leadOverSecond > 0 && loggedDays >= 2 && !tiedLowest) {
+    insight = `比第二慳嘅日再少 ${formatMoney(leadOverSecond, trip.targetCurrency)} · 繼續守`;
+    insightClass = "text-jade-deep";
+  } else if (isLowest && loggedDays === 1) {
+    insight = "記多幾日就可以同其他日子慳費排名對比";
+    insightClass = "text-jade-deep";
+  } else if (gapToLow > 0 && lowDay) {
+    const pct = lowDay.total > 0 ? Math.round((gapToLow / lowDay.total) * 100) : 0;
+    insight = `距最低日（${formatShortDate(lowDay.dateId)}）多 ${formatMoney(gapToLow, trip.targetCurrency)}${pct >= 20 ? `（+${pct}%）` : ""}`;
+    insightClass = rank <= 3 ? "text-jade" : "text-ink-soft";
+  } else if (median > 0 && todayTotal > 0) {
+    const vsMed = todayTotal - median;
+    if (vsMed <= -median * 0.2) {
+      insight = `低過各日使費中位 ${formatMoney(-vsMed, trip.targetCurrency)} · 收油出色`;
+      insightClass = "text-jade-deep";
+    } else if (vsMed >= median * 0.25) {
+      insight = `高過各日使費中位 ${formatMoney(vsMed, trip.targetCurrency)} · 可參考最低日`;
+      insightClass = "text-ink-soft";
+    }
+  }
+
+  if (prevLowDay && isLowest && !tiedLowest && todayTotal < prevLowDay.total) {
+    const beat = prevLowDay.total - todayTotal;
+    insight = `打破 ${formatShortDate(prevLowDay.dateId)} 最低紀錄 · 再慳 ${formatMoney(beat, trip.targetCurrency)}`;
+    insightClass = "text-jade-deep";
+  }
+
+  const badge =
+    loggedDays >= 2 ? `${loggedDays} 個有支出日` : "1 個有支出日";
+
+  return (
+    <div
+      className={`rounded-2xl border px-3 py-2.5 shadow-[var(--shadow-soft)] ${
+        isLowest && loggedDays >= 2 && !tiedLowest
+          ? "border-jade/40 bg-gradient-to-br from-[#ecfdf5]/95 to-white"
+          : rank <= 3 && loggedDays >= 3 && todayTotal > 0
+            ? "border-jade/20 bg-gradient-to-br from-white to-[#f0f7f5]/90"
+            : "border-[#dbeafe]/50 bg-gradient-to-br from-white to-[#f8fafc]/80"
+      }`}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-[10px] font-bold uppercase tracking-wider text-ink-faint">今日慳費排名</p>
+        <span className="rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-bold text-jade-deep">{badge}</span>
+      </div>
+      <div className="mt-2 flex items-end justify-between gap-3">
+        <div>
+          <p className={`font-display text-2xl font-black leading-none ${headlineClass}`}>{headline}</p>
+          {todayTotal > 0 && (
+            <p className="mt-1 text-sm font-semibold text-ink-soft">
+              {formatMoney(todayTotal, trip.targetCurrency)}
+              {loggedDays >= 2 && rank > 0 && (
+                <span className="text-ink-faint"> · 慳費排第 {rank}</span>
+              )}
+            </p>
+          )}
+        </div>
+        {lowDay && !isLowest && todayTotal > 0 && (
+          <div className="shrink-0 text-right">
+            <p className="text-[10px] font-semibold text-ink-faint">最低日</p>
+            <p className="text-xs font-bold text-ink">{formatShortDate(lowDay.dateId)}</p>
+            <p className="text-[11px] font-semibold text-jade-deep">{formatMoney(lowDay.total, trip.targetCurrency)}</p>
+          </div>
+        )}
+      </div>
+      {todayTotal > 0 && loggedDays >= 2 && (
+        <div className="mt-2.5 space-y-1.5">
+          {lowDay && (
+            <div className="flex items-center gap-2">
+              <span className="w-14 shrink-0 text-[10px] font-semibold text-ink-faint">最低</span>
+              <div className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-[#efe9e0]">
+                <div className="h-full rounded-full bg-jade/80" style={{ width: `${lowBar}%` }} />
+              </div>
+            </div>
+          )}
+          {median > 0 && (
+            <div className="flex items-center gap-2">
+              <span className="w-14 shrink-0 text-[10px] font-semibold text-ink-faint">中位</span>
+              <div className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-[#efe9e0]">
+                <div className="h-full rounded-full bg-ink-faint/35" style={{ width: `${medianBar}%` }} />
+              </div>
+            </div>
+          )}
+          <div className="flex items-center gap-2">
+            <span className="w-14 shrink-0 text-[10px] font-semibold text-jade-deep">今日</span>
+            <div className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-[#efe9e0]">
+              <div
+                className={`h-full rounded-full ${isLowest ? "bg-jade" : rank <= 3 ? "bg-jade/60" : "bg-sky-500/50"}`}
+                style={{ width: `${todayBar}%` }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+      <p className={`mt-2 text-center text-[11px] font-semibold leading-snug ${insightClass}`}>{insight}</p>
+    </div>
+  );
+}
+
 export function TodayBiggestEntryPanel({ trip, expenses }) {
   const todayId = toDateId(new Date());
 

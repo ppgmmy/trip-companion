@@ -566,4 +566,10 @@ export const EXPENSE_DAILY_BACKLOG = [
     description: "將今日使費對照旅程中其他同一星期幾嘅平均，週末或固定購物日係咪又使多咗，一眼知今日節奏係咪典型。",
     pillar: "analysis",
   },
+  {
+    id: "today-low-spend-trip-rank",
+    title: "今日慳費排名",
+    description: "顯示今日使費在旅程有記帳日子中嘅慳費名次；創新低或躋身前三慳費日時即時鼓勵，守預算更有成就感。",
+    pillar: "stickiness",
+  },
 ];
