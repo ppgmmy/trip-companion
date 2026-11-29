@@ -1059,16 +1059,23 @@
     },
     {
       "date": "2026-11-29",
+      "id": "today-low-spend-trip-rank",
+      "title": "今日慳費排名",
+      "description": "顯示今日使費在旅程有記帳日子中嘅慳費名次；創新低或躋身前三慳費日時即時鼓勵，守預算更有成就感。"
+    },
+    {
+      "date": "2026-11-29",
       "id": "today-vs-trip-pace",
       "title": "今日 vs 至今日均",
       "description": "對比今日使費同旅程至今嘅日均，一眼知今日快定慢過整趟節奏，出門前更易收油。",
       "cycle": true
     },
     {
-      "date": "2026-11-29",
-      "id": "today-low-spend-trip-rank",
-      "title": "今日慳費排名",
-      "description": "顯示今日使費在旅程有記帳日子中嘅慳費名次；創新低或躋身前三慳費日時即時鼓勵，守預算更有成就感。"
+      "date": "2026-11-30",
+      "id": "today-category-leader",
+      "title": "今日主導分類",
+      "description": "突出今日使費最大分類、佔今日比例，並對照全程該類佔比，秒懂今日係「食飲日／購物日」定混合消費。",
+      "cycle": true
     }
   ]
 }
