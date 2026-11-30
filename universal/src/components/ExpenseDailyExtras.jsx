@@ -3996,6 +3996,189 @@ export function TodayBiggestEntryPanel({ trip, expenses }) {
   );
 }
 
+function maxEntryForDate(expenses, dateId) {
+  const dayEntries = expenses.filter((e) => e.date === dateId);
+  if (!dayEntries.length) return null;
+  return dayEntries.reduce((best, e) => {
+    const amt = Number(e.amount) || 0;
+    if (!best || amt > Number(best.amount)) return e;
+    return best;
+  }, null);
+}
+
+export function TodayYesterdayBiggestComparePanel({ trip, expenses }) {
+  const todayId = toDateId(new Date());
+  const yesterdayId = shiftDateId(todayId, -1);
+
+  const stats = useMemo(() => {
+    const todayTop = maxEntryForDate(expenses, todayId);
+    const yesterdayTop = maxEntryForDate(expenses, yesterdayId);
+    if (!todayTop && !yesterdayTop) return null;
+
+    const todayTotal = sumByDate(expenses, todayId);
+    const yesterdayTotal = sumByDate(expenses, yesterdayId);
+    const todayAmt = todayTop ? Number(todayTop.amount) || 0 : 0;
+    const yesterdayAmt = yesterdayTop ? Number(yesterdayTop.amount) || 0 : 0;
+    const todayShare = todayTotal > 0 && todayAmt > 0 ? (todayAmt / todayTotal) * 100 : 0;
+    const yesterdayShare =
+      yesterdayTotal > 0 && yesterdayAmt > 0 ? (yesterdayAmt / yesterdayTotal) * 100 : 0;
+    const delta = todayAmt - yesterdayAmt;
+    const todayCat = todayTop ? EXPENSE_CATEGORIES.find((c) => c.id === todayTop.categoryId) : null;
+    const yesterdayCat = yesterdayTop
+      ? EXPENSE_CATEGORIES.find((c) => c.id === yesterdayTop.categoryId)
+      : null;
+    const sameCategory =
+      todayTop && yesterdayTop && todayTop.categoryId === yesterdayTop.categoryId;
+
+    return {
+      todayTop,
+      yesterdayTop,
+      todayAmt,
+      yesterdayAmt,
+      todayTotal,
+      yesterdayTotal,
+      todayShare,
+      yesterdayShare,
+      delta,
+      todayCat,
+      yesterdayCat,
+      sameCategory,
+    };
+  }, [expenses, todayId, yesterdayId]);
+
+  if (!isFeatureEnabled("today-yesterday-biggest-compare")) return null;
+  if (!stats) return null;
+
+  const {
+    todayTop,
+    yesterdayTop,
+    todayAmt,
+    yesterdayAmt,
+    todayTotal,
+    yesterdayTotal,
+    todayShare,
+    yesterdayShare,
+    delta,
+    todayCat,
+    yesterdayCat,
+    sameCategory,
+  } = stats;
+
+  const maxBar = Math.max(todayAmt, yesterdayAmt, 1);
+  const barPct = (v) => Math.max(v > 0 ? 8 : 0, Math.round((v / maxBar) * 100));
+
+  let insight = "對照兩日最大單筆，掌握大額消費節奏";
+  let insightClass = "text-ink-soft";
+  if (!todayTop && yesterdayTop) {
+    insight = `昨日最大 ${formatMoney(yesterdayAmt, trip.targetCurrency)} · 今日尚未有大額記錄`;
+    insightClass = "text-ink-faint";
+  } else if (todayTop && !yesterdayTop) {
+    insight = "昨日未有記帳，今日第一筆大額就係參考起點";
+    insightClass = "text-jade-deep";
+  } else if (todayTop && yesterdayTop) {
+    if (delta > 0 && yesterdayAmt > 0 && delta >= yesterdayAmt * 0.35) {
+      insight = `今日最大單筆高過昨日 ${formatMoney(delta, trip.targetCurrency)}，留意大額集中度`;
+      insightClass = "text-coral";
+    } else if (delta > 0) {
+      insight = `今日大額比昨日多 ${formatMoney(delta, trip.targetCurrency)}`;
+      insightClass = "text-[#b45309]";
+    } else if (delta < 0) {
+      insight = `今日大額比昨日少 ${formatMoney(-delta, trip.targetCurrency)} · 收油做得好`;
+      insightClass = "text-jade-deep";
+    } else {
+      insight = sameCategory
+        ? `兩日最大單筆同價，都係「${todayCat?.label || "其他"}」`
+        : "兩日最大單筆金額一樣";
+      insightClass = "text-jade";
+    }
+    if (sameCategory && delta !== 0) {
+      insight = `${todayCat?.label || "同分類"} 再使 ${delta > 0 ? "多" : "少"} ${formatMoney(Math.abs(delta), trip.targetCurrency)}`;
+    }
+  }
+
+  const renderEntry = (entry, amt, total, share, cat, label, labelClass) => {
+    if (!entry) {
+      return (
+        <div className="rounded-xl border border-dashed border-[#e7e0d6] bg-shell/40 px-2.5 py-2 text-center">
+          <p className={`text-[10px] font-bold uppercase tracking-wider ${labelClass}`}>{label}</p>
+          <p className="mt-1 text-xs font-semibold text-ink-faint">未記帳</p>
+        </div>
+      );
+    }
+    const meta = expenseMetaLine(entry);
+    return (
+      <div className="rounded-xl border border-[#e7e0d6]/80 bg-white/90 px-2.5 py-2">
+        <div className="flex items-center justify-between gap-1">
+          <p className={`text-[10px] font-bold uppercase tracking-wider ${labelClass}`}>{label}</p>
+          {total > 0 && share > 0 && (
+            <span className="text-[9px] font-semibold text-ink-faint">佔當日 {Math.round(share)}%</span>
+          )}
+        </div>
+        <div className="mt-1.5 flex items-center gap-2">
+          <div
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-sm font-black text-white"
+            style={{ backgroundColor: cat?.color || "#64748b" }}
+            aria-hidden
+          >
+            {(cat?.label || "?").slice(0, 1)}
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="font-display text-lg font-black leading-none text-ink">
+              {formatMoney(amt, trip.targetCurrency)}
+            </p>
+            <p className="mt-0.5 truncate text-[11px] font-semibold text-ink-soft">
+              {cat?.label || "其他"}
+              {entry.note ? ` · ${entry.note}` : ""}
+            </p>
+            {meta && <p className="truncate text-[9px] font-semibold text-ink-faint">{meta}</p>}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className="rounded-2xl border border-[#fde68a]/40 bg-gradient-to-br from-[#fffbeb]/95 to-white px-3 py-2.5 shadow-[var(--shadow-soft)]">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-[10px] font-bold uppercase tracking-wider text-ink-faint">今日 vs 昨日 · 最大單筆</p>
+        {todayTop && yesterdayTop && (
+          <span
+            className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+              delta > 0 ? "bg-coral/10 text-coral" : delta < 0 ? "bg-jade/15 text-jade-deep" : "bg-shell text-ink-soft"
+            }`}
+          >
+            {delta === 0 ? "持平" : delta > 0 ? `↑ ${formatMoney(delta, trip.targetCurrency)}` : `↓ ${formatMoney(-delta, trip.targetCurrency)}`}
+          </span>
+        )}
+      </div>
+      <div className="mt-2 grid grid-cols-2 gap-2">
+        {renderEntry(yesterdayTop, yesterdayAmt, yesterdayTotal, yesterdayShare, yesterdayCat, "昨日", "text-ink-faint")}
+        {renderEntry(todayTop, todayAmt, todayTotal, todayShare, todayCat, "今日", "text-jade-deep")}
+      </div>
+      {todayAmt > 0 && yesterdayAmt > 0 && (
+        <div className="mt-2.5 space-y-1.5">
+          <div className="flex items-center gap-2">
+            <span className="w-10 shrink-0 text-[9px] font-semibold text-ink-faint">昨日</span>
+            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#efe9e0]">
+              <div className="h-full rounded-full bg-ink-faint/40" style={{ width: `${barPct(yesterdayAmt)}%` }} />
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="w-10 shrink-0 text-[9px] font-semibold text-jade-deep">今日</span>
+            <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#efe9e0]">
+              <div
+                className={`h-full rounded-full ${delta > 0 ? "bg-coral/80" : delta < 0 ? "bg-jade" : "bg-amber-400/80"}`}
+                style={{ width: `${barPct(todayAmt)}%` }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+      <p className={`mt-2 text-center text-[11px] font-semibold leading-snug ${insightClass}`}>{insight}</p>
+    </div>
+  );
+}
+
 export function TodayBiggestTripRankPanel({ trip, expenses }) {
   const todayId = toDateId(new Date());
 

@@ -43,6 +43,7 @@ import {
   OverBudgetDayStreakPanel,
   BudgetRecoveryRoutePanel,
   TodayBiggestEntryPanel,
+  TodayYesterdayBiggestComparePanel,
   TodayBiggestTripRankPanel,
   WeekToDateTodaySharePanel,
   WeekToDateSameSpanComparePanel,
@@ -1022,6 +1023,8 @@ export default function ExpenseTab({
             />
 
             <TodayBiggestEntryPanel trip={trip} expenses={expenses} />
+
+            <TodayYesterdayBiggestComparePanel trip={trip} expenses={expenses} />
 
             <TodayBiggestTripRankPanel trip={trip} expenses={expenses} />
 

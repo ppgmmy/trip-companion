@@ -92,9 +92,10 @@
     "over-budget-day-streak",
     "budget-recovery-route",
     "today-weekday-trip-benchmark",
-    "today-low-spend-trip-rank"
+    "today-low-spend-trip-rank",
+    "today-yesterday-biggest-compare"
   ],
-  "updatedAt": "2026-11-29T18:39:07.747Z",
-  "lastFeatureId": "today-category-leader",
-  "lastTitle": "今日主導分類"
+  "updatedAt": "2026-11-30T02:04:19.071Z",
+  "lastFeatureId": "today-yesterday-biggest-compare",
+  "lastTitle": "今日 vs 昨日最大單筆"
 }

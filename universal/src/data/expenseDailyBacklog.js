@@ -572,4 +572,10 @@ export const EXPENSE_DAILY_BACKLOG = [
     description: "顯示今日使費在旅程有記帳日子中嘅慳費名次；創新低或躋身前三慳費日時即時鼓勵，守預算更有成就感。",
     pillar: "stickiness",
   },
+  {
+    id: "today-yesterday-biggest-compare",
+    title: "今日 vs 昨日最大單筆",
+    description: "並排對比兩日最高一筆使費、分類同佔當日比例，大額消費前快速參考昨日水準。",
+    pillar: "convenience",
+  },
 ];
