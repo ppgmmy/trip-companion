@@ -43,6 +43,12 @@
       "description": "假設餘下旅程每日都跟今日使費，預估總支出同距離預算仲有几遠，購物前心里有底。"
     },
     {
+      "date": "1970-01-01",
+      "id": "today-yesterday-biggest-compare",
+      "title": "今日 vs 昨日最大單筆",
+      "description": "並排對比兩日最高一筆使費、分類同佔當日比例，大額消費前快速參考昨日水準。"
+    },
+    {
       "date": "2026-08-16",
       "id": "daily-opt-banner",
       "title": "每日優化公告",
@@ -1078,11 +1084,11 @@
       "cycle": true
     },
     {
-      "date": "1970-01-01",
-      "id": "today-yesterday-biggest-compare",
-      "title": "今日 vs 昨日最大單筆",
-      "description": "並排對比兩日最高一筆使費、分類同佔當日比例，大額消費前快速參考昨日水準。",
-      "backfill": true
+      "date": "2026-12-01",
+      "id": "today-spend-day-rank",
+      "title": "今日使費排名",
+      "description": "將今日使費同旅程至今各日對比，顯示排第幾高、距離爆煲日仲差幾多，大額消費日一眼有數。",
+      "cycle": true
     }
   ]
 }
