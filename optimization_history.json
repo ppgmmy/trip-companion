@@ -1076,6 +1076,13 @@
       "title": "今日主導分類",
       "description": "突出今日使費最大分類、佔今日比例，並對照全程該類佔比，秒懂今日係「食飲日／購物日」定混合消費。",
       "cycle": true
+    },
+    {
+      "date": "1970-01-01",
+      "id": "today-yesterday-biggest-compare",
+      "title": "今日 vs 昨日最大單筆",
+      "description": "並排對比兩日最高一筆使費、分類同佔當日比例，大額消費前快速參考昨日水準。",
+      "backfill": true
     }
   ]
 }
