@@ -34,6 +34,7 @@ import {
   SevenDayLoggingDots,
   TodayEntryPacePanel,
   TodayYesterdayEntryComparePanel,
+  TodayMedianEntryBenchmarkPanel,
   TodayVsTripPacePanel,
   TodayVsMedianDayPanel,
   TodayVsSevenDayAvgPanel,
@@ -989,6 +990,8 @@ export default function ExpenseTab({
             <TodayEntryPacePanel trip={trip} expenses={expenses} />
 
             <TodayYesterdayEntryComparePanel trip={trip} expenses={expenses} />
+
+            <TodayMedianEntryBenchmarkPanel trip={trip} expenses={expenses} />
 
             <TodayVsTripPacePanel trip={trip} expenses={expenses} elapsedDays={elapsedDays} />
 

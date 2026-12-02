@@ -4179,6 +4179,127 @@ export function TodayYesterdayBiggestComparePanel({ trip, expenses }) {
   );
 }
 
+export function TodayMedianEntryBenchmarkPanel({ trip, expenses }) {
+  const todayId = toDateId(new Date());
+
+  const stats = useMemo(() => {
+    const allAmounts = expenses
+      .map((e) => Number(e.amount) || 0)
+      .filter((a) => a > 0);
+    if (!allAmounts.length) return null;
+
+    const todayAmounts = expenses
+      .filter((e) => e.date === todayId)
+      .map((e) => Number(e.amount) || 0)
+      .filter((a) => a > 0);
+    if (!todayAmounts.length) return null;
+
+    const tripMedian = median(allAmounts);
+    const todayMedian = median(todayAmounts);
+    const todayCount = todayAmounts.length;
+    const tripCount = allAmounts.length;
+    const delta = todayMedian - tripMedian;
+    const ratio = tripMedian > 0 ? todayMedian / tripMedian : 0;
+    const below = allAmounts.filter((a) => a < todayMedian).length;
+    const pctRank = Math.min(99, Math.max(1, Math.round((below / allAmounts.length) * 100)));
+
+    return {
+      tripMedian,
+      todayMedian,
+      todayCount,
+      tripCount,
+      delta,
+      ratio,
+      pctRank,
+    };
+  }, [expenses, todayId]);
+
+  if (!isFeatureEnabled("today-median-entry-benchmark")) return null;
+  if (!stats) return null;
+
+  const { tripMedian, todayMedian, todayCount, tripCount, delta, ratio, pctRank } = stats;
+  const maxBar = Math.max(tripMedian, todayMedian, 1);
+  const tripBar = Math.max(6, Math.round((tripMedian / maxBar) * 100));
+  const todayBar = Math.max(6, Math.round((todayMedian / maxBar) * 100));
+
+  let insight = "今日每筆金額接近旅程典型水準";
+  let insightClass = "text-ink-soft";
+  if (todayCount === 1) {
+    insight = `今日只有 1 筆 · 對照全程 ${tripCount} 筆中位數`;
+    insightClass = "text-ink-faint";
+  } else if (ratio >= 1.45) {
+    insight = `今日每筆中位數高過全程 ${Math.round((ratio - 1) * 100)}% · 大額為主`;
+    insightClass = "text-coral";
+  } else if (ratio >= 1.2) {
+    insight = `每筆略大過平時 · 高於全程中位 ${formatMoney(delta, trip.targetCurrency)}`;
+    insightClass = "text-[#b45309]";
+  } else if (ratio <= 0.68) {
+    insight = "今日多係細額零碎 · 中位數明顯低過全程";
+    insightClass = "text-jade-deep";
+  } else if (ratio <= 0.85) {
+    insight = `每筆偏細 · 比全程中位數慳 ${formatMoney(-delta, trip.targetCurrency)}`;
+    insightClass = "text-jade";
+  } else if (pctRank >= 75) {
+    insight = `今日中位數高過全程 ${pctRank}% 嘅單筆 · 偏大額`;
+    insightClass = "text-[#b45309]";
+  } else if (pctRank <= 30 && todayCount >= 2) {
+    insight = `今日中位數只高過 ${pctRank}% 行程單筆 · 零碎消費日`;
+    insightClass = "text-jade-deep";
+  }
+
+  const deltaBadge =
+    delta === 0
+      ? "持平"
+      : delta > 0
+        ? `↑ ${formatMoney(delta, trip.targetCurrency)}`
+        : `↓ ${formatMoney(-delta, trip.targetCurrency)}`;
+
+  return (
+    <div className="rounded-2xl border border-jade/15 bg-gradient-to-br from-[#f0f7f5]/90 to-white px-3 py-2.5 shadow-[var(--shadow-soft)]">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[10px] font-bold uppercase tracking-wider text-ink-faint">今日每筆 · 中位數對全程</p>
+        <span
+          className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+            delta > 0 ? "bg-coral/10 text-coral" : delta < 0 ? "bg-jade/15 text-jade-deep" : "bg-shell text-ink-soft"
+          }`}
+        >
+          {deltaBadge}
+        </span>
+      </div>
+      <div className="mt-2 grid grid-cols-2 gap-3">
+        <div>
+          <p className="text-[10px] font-semibold text-ink-faint">全程中位</p>
+          <p className="font-display text-xl font-black text-ink">{formatMoney(tripMedian, trip.targetCurrency)}</p>
+          <p className="text-[9px] font-semibold text-ink-faint">{tripCount} 筆</p>
+        </div>
+        <div className="text-right">
+          <p className="text-[10px] font-semibold text-jade-deep">今日中位</p>
+          <p className="font-display text-xl font-black text-jade-deep">{formatMoney(todayMedian, trip.targetCurrency)}</p>
+          <p className="text-[9px] font-semibold text-ink-faint">今日 {todayCount} 筆</p>
+        </div>
+      </div>
+      <div className="mt-2.5 space-y-1.5">
+        <div className="flex items-center gap-2">
+          <span className="w-12 shrink-0 text-[9px] font-semibold text-ink-faint">全程</span>
+          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#efe9e0]">
+            <div className="h-full rounded-full bg-ink-faint/40" style={{ width: `${tripBar}%` }} />
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="w-12 shrink-0 text-[9px] font-semibold text-jade-deep">今日</span>
+          <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#efe9e0]">
+            <div
+              className={`h-full rounded-full ${ratio >= 1.25 ? "bg-coral/75" : ratio <= 0.8 ? "bg-jade" : "bg-jade/60"}`}
+              style={{ width: `${todayBar}%` }}
+            />
+          </div>
+        </div>
+      </div>
+      <p className={`mt-2 text-center text-[11px] font-semibold leading-snug ${insightClass}`}>{insight}</p>
+    </div>
+  );
+}
+
 export function TodayBiggestTripRankPanel({ trip, expenses }) {
   const todayId = toDateId(new Date());
 

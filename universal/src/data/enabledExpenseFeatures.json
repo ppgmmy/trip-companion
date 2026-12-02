@@ -93,9 +93,10 @@
     "budget-recovery-route",
     "today-weekday-trip-benchmark",
     "today-low-spend-trip-rank",
-    "today-yesterday-biggest-compare"
+    "today-yesterday-biggest-compare",
+    "today-median-entry-benchmark"
   ],
-  "updatedAt": "2026-12-01T19:01:52.367Z",
-  "lastFeatureId": "today-biggest-trip-rank",
-  "lastTitle": "今日最大單筆旅程排名"
+  "updatedAt": "2026-12-02T02:15:00.000Z",
+  "lastFeatureId": "today-median-entry-benchmark",
+  "lastTitle": "今日每筆中位數對照"
 }

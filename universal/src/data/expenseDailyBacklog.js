@@ -578,4 +578,10 @@ export const EXPENSE_DAILY_BACKLOG = [
     description: "並排對比兩日最高一筆使費、分類同佔當日比例，大額消費前快速參考昨日水準。",
     pillar: "convenience",
   },
+  {
+    id: "today-median-entry-benchmark",
+    title: "今日每筆中位數對照",
+    description: "用中位數對比今日每筆使費同全程所有支出，唔受單筆極值影響，秒睇今日係零碎小買定大額為主。",
+    pillar: "analysis",
+  },
 ];
