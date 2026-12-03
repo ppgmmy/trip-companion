@@ -584,4 +584,10 @@ export const EXPENSE_DAILY_BACKLOG = [
     description: "用中位數對比今日每筆使費同全程所有支出，唔受單筆極值影響，秒睇今日係零碎小買定大額為主。",
     pillar: "analysis",
   },
+  {
+    id: "consecutive-lower-spend-streak",
+    title: "連續收油日",
+    description: "由今日往回數連續幾日使費低過前一日，附迷你逐日條同累計慳咗幾多，收油節奏更有成就感。",
+    pillar: "stickiness",
+  },
 ];

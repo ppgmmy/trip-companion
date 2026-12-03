@@ -167,6 +167,53 @@ function overBudgetExcessInStreak(expenses, trip, budget) {
   return excess;
 }
 
+/** 連續幾日使費低過前一日（由 anchor 日往回數） */
+function consecutiveLowerSpendStreak(expenses, trip) {
+  const startDate = trip.startDate;
+  if (!startDate) return { streak: 0, savedTotal: 0, pairs: [] };
+
+  const todayId = toDateId(new Date());
+  const tripEnd = trip.endDate || todayId;
+  let anchor = todayId;
+  if (anchor > tripEnd) anchor = tripEnd;
+
+  if (anchor === todayId && sumByDate(expenses, anchor) === 0) {
+    anchor = shiftDateId(anchor, -1);
+  }
+  if (anchor < startDate) return { streak: 0, savedTotal: 0, pairs: [] };
+
+  let streak = 0;
+  let savedTotal = 0;
+  const pairs = [];
+
+  let day = anchor;
+  while (day > startDate) {
+    const prev = shiftDateId(day, -1);
+    if (prev < startDate) break;
+
+    const spendDay = sumByDate(expenses, day);
+    const spendPrev = sumByDate(expenses, prev);
+    if (spendPrev <= 0) break;
+    if (spendDay >= spendPrev) break;
+
+    const saved = spendPrev - spendDay;
+    streak += 1;
+    savedTotal += saved;
+    pairs.unshift({
+      day,
+      prev,
+      spendDay,
+      spendPrev,
+      saved,
+      dayLabel: day === todayId ? "今日" : formatShortDate(day),
+      prevLabel: formatShortDate(prev),
+    });
+    day = prev;
+  }
+
+  return { streak, savedTotal, pairs };
+}
+
 /** 截至 endDateId（含）向後數連續幾日喺當日建議上限內 */
 function underBudgetStreakThrough(expenses, trip, budget, endDateId) {
   if (budget <= 0 || !endDateId) return 0;
@@ -4295,6 +4342,86 @@ export function TodayMedianEntryBenchmarkPanel({ trip, expenses }) {
           </div>
         </div>
       </div>
+      <p className={`mt-2 text-center text-[11px] font-semibold leading-snug ${insightClass}`}>{insight}</p>
+    </div>
+  );
+}
+
+export function ConsecutiveLowerSpendStreakPanel({ trip, expenses }) {
+  const stats = useMemo(() => consecutiveLowerSpendStreak(expenses, trip), [expenses, trip]);
+
+  if (!isFeatureEnabled("consecutive-lower-spend-streak")) return null;
+  if (stats.streak <= 0) return null;
+
+  const { streak, savedTotal, pairs } = stats;
+  const maxSpend = Math.max(...pairs.map((p) => p.spendPrev), 1);
+
+  let badge = `${streak} 日收油`;
+  let badgeClass = "bg-jade-soft text-jade-deep";
+  let insight = `相比前一日累計慳咗 ${formatMoney(savedTotal, trip.targetCurrency)}`;
+  let insightClass = "text-jade";
+
+  if (streak >= 5) {
+    badge = "收油達人";
+    insight = `連續 ${streak} 日逐日收油 · 累計慳 ${formatMoney(savedTotal, trip.targetCurrency)}`;
+    insightClass = "text-jade-deep";
+  } else if (streak >= 3) {
+    badge = "節奏好好";
+    insight = `已連續 ${streak} 日低過前一日 · 繼續保持`;
+    insightClass = "text-jade-deep";
+  } else if (streak === 1) {
+    insight = `今日比昨日少 ${formatMoney(pairs[pairs.length - 1]?.saved ?? 0, trip.targetCurrency)}`;
+    insightClass = "text-ink-soft";
+  }
+
+  return (
+    <div className="rounded-2xl border border-jade/20 bg-gradient-to-br from-[#ecfdf5]/90 to-white px-3 py-2.5 shadow-[var(--shadow-soft)]">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[10px] font-bold uppercase tracking-wider text-ink-faint">連續收油日</p>
+        <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${badgeClass}`}>{badge}</span>
+      </div>
+      <div className="mt-2 flex items-baseline gap-2">
+        <p className="font-display text-4xl font-black text-jade-deep">{streak}</p>
+        <p className="text-sm font-semibold text-ink-soft">日逐日低過前一日</p>
+      </div>
+      {savedTotal > 0 && (
+        <p className="mt-1 text-[11px] font-bold text-jade-deep">
+          累計慳咗 {formatMoney(savedTotal, trip.targetCurrency)}
+        </p>
+      )}
+      {pairs.length > 0 && (
+        <div className="mt-2.5 space-y-1.5">
+          {pairs.slice(-4).map((p) => {
+            const dayBar = Math.max(6, Math.round((p.spendDay / maxSpend) * 100));
+            const prevBar = Math.max(6, Math.round((p.spendPrev / maxSpend) * 100));
+            return (
+              <div key={p.day} className="rounded-xl bg-shell/60 px-2 py-1.5">
+                <p className="text-[9px] font-semibold text-ink-faint">
+                  {p.dayLabel} vs {p.prevLabel}
+                </p>
+                <div className="mt-1 flex items-center gap-2">
+                  <span className="w-8 shrink-0 text-[9px] font-bold text-jade-deep">{p.dayLabel}</span>
+                  <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#efe9e0]">
+                    <div className="h-full rounded-full bg-jade" style={{ width: `${dayBar}%` }} />
+                  </div>
+                  <span className="w-14 shrink-0 text-right text-[9px] font-bold text-jade-deep">
+                    {formatMoney(p.spendDay, trip.targetCurrency)}
+                  </span>
+                </div>
+                <div className="mt-0.5 flex items-center gap-2">
+                  <span className="w-8 shrink-0 text-[9px] font-semibold text-ink-faint">{p.prevLabel}</span>
+                  <div className="h-1 flex-1 overflow-hidden rounded-full bg-[#efe9e0]">
+                    <div className="h-full rounded-full bg-ink-faint/35" style={{ width: `${prevBar}%` }} />
+                  </div>
+                  <span className="w-14 shrink-0 text-right text-[9px] font-semibold text-ink-faint">
+                    {formatMoney(p.spendPrev, trip.targetCurrency)}
+                  </span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
       <p className={`mt-2 text-center text-[11px] font-semibold leading-snug ${insightClass}`}>{insight}</p>
     </div>
   );

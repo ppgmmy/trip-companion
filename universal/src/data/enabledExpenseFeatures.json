@@ -94,9 +94,10 @@
     "today-weekday-trip-benchmark",
     "today-low-spend-trip-rank",
     "today-yesterday-biggest-compare",
-    "today-median-entry-benchmark"
+    "today-median-entry-benchmark",
+    "consecutive-lower-spend-streak"
   ],
-  "updatedAt": "2026-12-03T00:14:32.280Z",
-  "lastFeatureId": "week-to-date-today-share",
-  "lastTitle": "本週累計與今日佔比"
+  "updatedAt": "2026-12-03T02:05:00.000Z",
+  "lastFeatureId": "consecutive-lower-spend-streak",
+  "lastTitle": "連續收油日"
 }

@@ -35,6 +35,7 @@ import {
   TodayEntryPacePanel,
   TodayYesterdayEntryComparePanel,
   TodayMedianEntryBenchmarkPanel,
+  ConsecutiveLowerSpendStreakPanel,
   TodayVsTripPacePanel,
   TodayVsMedianDayPanel,
   TodayVsSevenDayAvgPanel,
@@ -943,6 +944,8 @@ export default function ExpenseTab({
               expenses={expenses}
               dailyAllowance={budget > 0 ? dailyAllowance : null}
             />
+
+            <ConsecutiveLowerSpendStreakPanel trip={trip} expenses={expenses} />
 
             <TodayDualCurrencyPanel trip={trip} expenses={expenses} rate={rate} />
 
