@@ -1102,6 +1102,13 @@
       "id": "today-median-entry-benchmark",
       "title": "今日每筆中位數對照",
       "description": "用中位數對比今日每筆使費同全程所有支出，唔受單筆極值影響，秒睇今日係零碎小買定大額為主。"
+    },
+    {
+      "date": "2026-12-03",
+      "id": "week-to-date-today-share",
+      "title": "本週累計與今日佔比",
+      "description": "顯示本週（週一至今日）累計使費，標示今日佔本週比例，附逐日迷你條，掌握週內消費節奏。",
+      "cycle": true
     }
   ]
 }
