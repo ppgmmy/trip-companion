@@ -1118,16 +1118,23 @@
     },
     {
       "date": "2026-12-04",
+      "id": "today-vs-first-trip-day",
+      "title": "出發首日 vs 今日使費",
+      "description": "並排出發當日同今日總使費與筆數，一撳可跳到出發日明細，唔使逐日翻查就能對照節奏有冇加快。"
+    },
+    {
+      "date": "2026-12-04",
       "id": "week-to-date-same-span-compare",
       "title": "本週至今 vs 上週同段",
       "description": "將本週週一至今累計使費，同上一週由週一至同一星期幾對比，週初幾日就知消費升溫定收油，唔使等到週日先睇全週總數。",
       "cycle": true
     },
     {
-      "date": "2026-12-04",
-      "id": "today-vs-first-trip-day",
-      "title": "出發首日 vs 今日使費",
-      "description": "並排出發當日同今日總使費與筆數，一撳可跳到出發日明細，唔使逐日翻查就能對照節奏有冇加快。"
+      "date": "2026-12-05",
+      "id": "category-week-momentum",
+      "title": "分類週環比動能",
+      "description": "對比本週至今同上週同段各分類使費，標出升溫與收油最大類別，調整行程消費更有方向。",
+      "cycle": true
     }
   ]
 }
