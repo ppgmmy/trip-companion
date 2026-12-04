@@ -1105,16 +1105,23 @@
     },
     {
       "date": "2026-12-03",
+      "id": "consecutive-lower-spend-streak",
+      "title": "連續收油日",
+      "description": "由今日往回數連續幾日使費低過前一日，附迷你逐日條同累計慳咗幾多，收油節奏更有成就感。"
+    },
+    {
+      "date": "2026-12-03",
       "id": "week-to-date-today-share",
       "title": "本週累計與今日佔比",
       "description": "顯示本週（週一至今日）累計使費，標示今日佔本週比例，附逐日迷你條，掌握週內消費節奏。",
       "cycle": true
     },
     {
-      "date": "2026-12-03",
-      "id": "consecutive-lower-spend-streak",
-      "title": "連續收油日",
-      "description": "由今日往回數連續幾日使費低過前一日，附迷你逐日條同累計慳咗幾多，收油節奏更有成就感。"
+      "date": "2026-12-04",
+      "id": "week-to-date-same-span-compare",
+      "title": "本週至今 vs 上週同段",
+      "description": "將本週週一至今累計使費，同上一週由週一至同一星期幾對比，週初幾日就知消費升溫定收油，唔使等到週日先睇全週總數。",
+      "cycle": true
     }
   ]
 }
