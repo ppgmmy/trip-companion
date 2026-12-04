@@ -95,9 +95,10 @@
     "today-low-spend-trip-rank",
     "today-yesterday-biggest-compare",
     "today-median-entry-benchmark",
-    "consecutive-lower-spend-streak"
+    "consecutive-lower-spend-streak",
+    "today-vs-first-trip-day"
   ],
-  "updatedAt": "2026-12-04T02:00:55.014Z",
-  "lastFeatureId": "week-to-date-same-span-compare",
-  "lastTitle": "本週至今 vs 上週同段"
+  "updatedAt": "2026-12-04T02:08:00.000Z",
+  "lastFeatureId": "today-vs-first-trip-day",
+  "lastTitle": "出發首日 vs 今日使費"
 }

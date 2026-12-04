@@ -590,4 +590,10 @@ export const EXPENSE_DAILY_BACKLOG = [
     description: "由今日往回數連續幾日使費低過前一日，附迷你逐日條同累計慳咗幾多，收油節奏更有成就感。",
     pillar: "stickiness",
   },
+  {
+    id: "today-vs-first-trip-day",
+    title: "出發首日 vs 今日使費",
+    description: "並排出發當日同今日總使費與筆數，一撳可跳到出發日明細，唔使逐日翻查就能對照節奏有冇加快。",
+    pillar: "convenience",
+  },
 ];

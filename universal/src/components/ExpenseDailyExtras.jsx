@@ -4427,6 +4427,153 @@ export function ConsecutiveLowerSpendStreakPanel({ trip, expenses }) {
   );
 }
 
+export function TodayVsFirstTripDayPanel({ trip, expenses, onViewDay }) {
+  const todayId = toDateId(new Date());
+
+  const stats = useMemo(() => {
+    const firstId = trip.startDate;
+    if (!firstId || firstId > todayId) return null;
+    if (firstId === todayId) return null;
+
+    const firstSum = sumByDate(expenses, firstId);
+    const todaySum = sumByDate(expenses, todayId);
+    const firstCount = expenses.filter((e) => e.date === firstId).length;
+    const todayCount = expenses.filter((e) => e.date === todayId).length;
+    if (firstSum === 0 && todaySum === 0) return null;
+
+    const delta = todaySum - firstSum;
+    const pct =
+      firstSum > 0 ? Math.round((delta / firstSum) * 100) : todaySum > 0 ? null : 0;
+    const dayN = tripDayNumber(firstId, todayId);
+    const maxBar = Math.max(firstSum, todaySum, 1);
+    const firstBar = Math.max(6, Math.round((firstSum / maxBar) * 100));
+    const todayBar = Math.max(6, Math.round((todaySum / maxBar) * 100));
+
+    return {
+      firstId,
+      firstSum,
+      todaySum,
+      firstCount,
+      todayCount,
+      delta,
+      pct,
+      dayN,
+      firstBar,
+      todayBar,
+    };
+  }, [expenses, todayId, trip.startDate]);
+
+  if (!isFeatureEnabled("today-vs-first-trip-day")) return null;
+  if (!stats) return null;
+
+  const { firstId, firstSum, todaySum, firstCount, todayCount, delta, pct, dayN, firstBar, todayBar } = stats;
+
+  let badge = "對照";
+  let badgeClass = "bg-shell text-ink-soft";
+  let insight = "出發日同今日使費接近，節奏穩定";
+  let insightClass = "text-ink-soft";
+
+  if (todaySum === 0 && firstSum > 0) {
+    insight = `出發日記咗 ${formatMoney(firstSum, trip.targetCurrency)} · 今日仲未記帳`;
+    insightClass = "text-ink-faint";
+  } else if (firstSum === 0 && todaySum > 0) {
+    insight = "出發日無記帳，以今日為行程內基準";
+    insightClass = "text-ink-faint";
+  } else if (delta > 0 && pct !== null && pct >= 35) {
+    badge = "今日較快";
+    badgeClass = "bg-coral/10 text-coral";
+    insight = `今日比出發日多 ${formatMoney(delta, trip.targetCurrency)}（+${pct}%）· 留意後段預算`;
+    insightClass = "text-coral";
+  } else if (delta > 0) {
+    badge = `+${pct ?? "—"}%`;
+    badgeClass = "bg-[#fff7ed] text-[#b45309]";
+    insight = `今日高過出發日 ${formatMoney(delta, trip.targetCurrency)}`;
+    insightClass = "text-[#b45309]";
+  } else if (delta < 0 && pct !== null && pct <= -25) {
+    badge = "收油";
+    badgeClass = "bg-jade/15 text-jade-deep";
+    insight = `比出發日慳 ${formatMoney(-delta, trip.targetCurrency)}（${pct}%）· 節奏更健康`;
+    insightClass = "text-jade-deep";
+  } else if (delta < 0) {
+    badge = `${pct ?? "—"}%`;
+    badgeClass = "bg-jade-soft text-jade-deep";
+    insight = `今日低過出發日 ${formatMoney(-delta, trip.targetCurrency)}`;
+    insightClass = "text-jade";
+  }
+
+  const deltaBadge =
+    delta === 0
+      ? "持平"
+      : delta > 0
+        ? `↑ ${formatMoney(delta, trip.targetCurrency)}`
+        : `↓ ${formatMoney(-delta, trip.targetCurrency)}`;
+
+  const canJump = typeof onViewDay === "function";
+
+  return (
+    <div className="rounded-2xl border border-jade/15 bg-gradient-to-br from-white to-[#f8fafc] px-3 py-2.5 shadow-[var(--shadow-soft)]">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[10px] font-bold uppercase tracking-wider text-ink-faint">出發首日 vs 今日</p>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {dayN != null && dayN > 1 && (
+            <span className="rounded-full bg-shell px-2 py-0.5 text-[10px] font-semibold text-ink-faint">第 {dayN} 日</span>
+          )}
+          <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${badgeClass}`}>{badge}</span>
+        </div>
+      </div>
+      <div className="mt-2 grid grid-cols-2 gap-3">
+        <div>
+          <p className="text-[10px] font-semibold text-ink-faint">出發 · {formatShortDate(firstId)}</p>
+          <p className="font-display text-xl font-black text-ink">{formatMoney(firstSum, trip.targetCurrency)}</p>
+          <p className="text-[9px] font-semibold text-ink-faint">{firstCount} 筆</p>
+        </div>
+        <div className="text-right">
+          <p className="text-[10px] font-semibold text-jade-deep">今日</p>
+          <p className="font-display text-xl font-black text-jade-deep">{formatMoney(todaySum, trip.targetCurrency)}</p>
+          <p className="text-[9px] font-semibold text-ink-faint">{todayCount} 筆</p>
+        </div>
+      </div>
+      <div className="mt-2.5 space-y-1.5">
+        <div className="flex items-center gap-2">
+          <span className="w-10 shrink-0 text-[9px] font-semibold text-ink-faint">首日</span>
+          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#efe9e0]">
+            <div className="h-full rounded-full bg-ink-faint/45" style={{ width: `${firstBar}%` }} />
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="w-10 shrink-0 text-[9px] font-semibold text-jade-deep">今日</span>
+          <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#efe9e0]">
+            <div
+              className={`h-full rounded-full ${delta > 0 && (pct ?? 0) >= 25 ? "bg-coral/75" : delta < 0 ? "bg-jade" : "bg-jade/55"}`}
+              style={{ width: `${todayBar}%` }}
+            />
+          </div>
+        </div>
+      </div>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+        <span
+          className={`text-[10px] font-bold ${
+            delta > 0 ? "text-coral" : delta < 0 ? "text-jade-deep" : "text-ink-faint"
+          }`}
+        >
+          {deltaBadge}
+          {pct !== null && delta !== 0 ? ` · ${pct > 0 ? "+" : ""}${pct}%` : ""}
+        </span>
+        {canJump && (
+          <button
+            type="button"
+            onClick={() => onViewDay(firstId)}
+            className="rounded-full border border-jade/25 bg-white px-2.5 py-1 text-[10px] font-bold text-jade-deep active:scale-[0.98]"
+          >
+            睇出發日明細
+          </button>
+        )}
+      </div>
+      <p className={`mt-1.5 text-center text-[11px] font-semibold leading-snug ${insightClass}`}>{insight}</p>
+    </div>
+  );
+}
+
 export function TodayBiggestTripRankPanel({ trip, expenses }) {
   const todayId = toDateId(new Date());
 
