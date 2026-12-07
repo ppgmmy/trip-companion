@@ -98,7 +98,7 @@
     "consecutive-lower-spend-streak",
     "today-vs-first-trip-day"
   ],
-  "updatedAt": "2026-12-06T18:40:41.610Z",
-  "lastFeatureId": "today-dual-currency",
-  "lastTitle": "今日雙幣對照"
+  "updatedAt": "2026-12-07T23:45:39.270Z",
+  "lastFeatureId": "rolling-3-vs-3-pace",
+  "lastTitle": "近 3 日 vs 再前 3 日"
 }
