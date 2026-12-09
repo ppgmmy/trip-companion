@@ -596,4 +596,10 @@ export const EXPENSE_DAILY_BACKLOG = [
     description: "並排出發當日同今日總使費與筆數，一撳可跳到出發日明細，唔使逐日翻查就能對照節奏有冇加快。",
     pillar: "convenience",
   },
+  {
+    id: "yesterday-vs-trip-avg",
+    title: "昨日 vs 旅程日均",
+    description: "將昨日使費對照旅程有記帳日嘅平均，晨間回顧一下昨日係Heavy day定慳費日，調整今日節奏更有數。",
+    pillar: "analysis",
+  },
 ];
