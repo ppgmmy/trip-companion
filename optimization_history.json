@@ -1169,6 +1169,13 @@
       "id": "yesterday-vs-trip-avg",
       "title": "昨日 vs 旅程日均",
       "description": "將昨日使費對照旅程有記帳日嘅平均，晨間回顧一下昨日係Heavy day定慳費日，調整今日節奏更有數。"
+    },
+    {
+      "date": "2026-12-10",
+      "id": "trip-spend-concentration",
+      "title": "使費集中日洞察",
+      "description": "列出耗費最高嘅 Top 3 日子同佔全程比例，附堆疊比例條，一撳跳去該日，秒懂使費係分散定集中喺爆煲日。",
+      "cycle": true
     }
   ]
 }
