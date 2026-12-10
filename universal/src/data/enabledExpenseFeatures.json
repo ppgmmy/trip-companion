@@ -100,7 +100,7 @@
     "yesterday-vs-trip-avg",
     "today-vs-trip-logged-avg"
   ],
-  "updatedAt": "2026-12-10T02:04:12.088Z",
-  "lastFeatureId": "today-vs-trip-logged-avg",
-  "lastTitle": "今日 vs 旅程日均"
+  "updatedAt": "2026-12-10T16:42:27.663Z",
+  "lastFeatureId": "category-pace-drift",
+  "lastTitle": "分類節奏漂移"
 }

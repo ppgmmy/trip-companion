@@ -1172,16 +1172,23 @@
     },
     {
       "date": "2026-12-10",
+      "id": "today-vs-trip-logged-avg",
+      "title": "今日 vs 旅程日均",
+      "description": "即時對比今日累計使費同旅程其他有記帳日平均（不含今日），出門途中隨時知今日系收定放、仲可以花幾多。"
+    },
+    {
+      "date": "2026-12-10",
       "id": "trip-spend-concentration",
       "title": "使費集中日洞察",
       "description": "列出耗費最高嘅 Top 3 日子同佔全程比例，附堆疊比例條，一撳跳去該日，秒懂使費係分散定集中喺爆煲日。",
       "cycle": true
     },
     {
-      "date": "2026-12-10",
-      "id": "today-vs-trip-logged-avg",
-      "title": "今日 vs 旅程日均",
-      "description": "即時對比今日累計使費同旅程其他有記帳日平均（不含今日），出門途中隨時知今日系收定放、仲可以花幾多。"
+      "date": "2026-12-11",
+      "id": "category-pace-drift",
+      "title": "分類節奏漂移",
+      "description": "對比各分類已用佔比同旅程時間進度，標出超前同落後類別，後段調整消費更有方向。",
+      "cycle": true
     }
   ]
 }
