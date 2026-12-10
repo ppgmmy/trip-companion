@@ -4759,6 +4759,212 @@ export function YesterdayVsTripAvgPanel({ trip, expenses, onViewDay }) {
   );
 }
 
+export function TodayVsTripLoggedAvgPanel({ trip, expenses, onFocusQuickAdd }) {
+  const todayId = toDateId(new Date());
+
+  const stats = useMemo(() => {
+    const tripEnd = trip.endDate || todayId;
+    if (!trip.startDate || todayId < trip.startDate || todayId > tripEnd) return null;
+
+    const elapsed = elapsedTripDateIds(trip);
+    const priorLogged = elapsed
+      .filter((id) => id !== todayId)
+      .map((id) => ({ id, spent: sumByDate(expenses, id) }))
+      .filter((d) => d.spent > 0);
+
+    if (priorLogged.length < 1) return null;
+
+    const priorTotal = priorLogged.reduce((s, d) => s + d.spent, 0);
+    const tripAvgExToday = priorTotal / priorLogged.length;
+    const todaySum = sumByDate(expenses, todayId);
+    const todayCount = expenses.filter((e) => e.date === todayId).length;
+
+    const delta = todaySum - tripAvgExToday;
+    const pct = tripAvgExToday > 0 ? Math.round((delta / tripAvgExToday) * 100) : null;
+    const maxBar = Math.max(todaySum, tripAvgExToday, 1);
+    const todayBar = Math.max(6, Math.round((todaySum / maxBar) * 100));
+    const avgBar = Math.max(6, Math.round((tripAvgExToday / maxBar) * 100));
+    const headroom = tripAvgExToday - todaySum;
+
+    const daySpends = elapsed
+      .map((id) => ({ id, spent: sumByDate(expenses, id) }))
+      .filter((d) => d.spent > 0);
+    const spendRank =
+      todaySum > 0 && daySpends.length > 0
+        ? daySpends.filter((d) => d.spent > todaySum).length + 1
+        : null;
+    const spendRankTotal = daySpends.length;
+
+    const hour = new Date().getHours();
+    const dayProgress = Math.min(1, Math.max(0.08, (hour + 1) / 24));
+    const projectedEod = todaySum > 0 ? todaySum / dayProgress : 0;
+
+    return {
+      todaySum,
+      todayCount,
+      tripAvgExToday,
+      priorLoggedCount: priorLogged.length,
+      delta,
+      pct,
+      todayBar,
+      avgBar,
+      headroom,
+      spendRank,
+      spendRankTotal,
+      projectedEod,
+      dayProgress,
+    };
+  }, [expenses, todayId, trip]);
+
+  if (!isFeatureEnabled("today-vs-trip-logged-avg")) return null;
+  if (!stats) return null;
+
+  const {
+    todaySum,
+    todayCount,
+    tripAvgExToday,
+    priorLoggedCount,
+    delta,
+    pct,
+    todayBar,
+    avgBar,
+    headroom,
+    spendRank,
+    spendRankTotal,
+    projectedEod,
+    dayProgress,
+  } = stats;
+
+  let badge = "接近平均";
+  let badgeClass = "bg-shell text-ink-soft";
+  let insight = `今日同旅程 ${priorLoggedCount} 個有記帳日（不含今日）平均差不多`;
+  let insightClass = "text-ink-soft";
+
+  if (todaySum === 0 && todayCount === 0) {
+    badge = "未記帳";
+    badgeClass = "bg-[#efe9e0] text-ink-faint";
+    insight = `今日未記帳 · 其他日平均約 ${formatMoney(tripAvgExToday, trip.targetCurrency)}，仲有鬆動空間`;
+    insightClass = "text-ink-faint";
+  } else if (tripAvgExToday > 0 && delta >= tripAvgExToday * 0.4) {
+    badge = "偏高";
+    badgeClass = "bg-coral/10 text-coral";
+    insight = `今日已高過平均 ${formatMoney(delta, trip.targetCurrency)}${pct !== null ? `（+${pct}%）` : ""} · 留意剩餘時間`;
+    insightClass = "text-coral";
+  } else if (tripAvgExToday > 0 && delta >= tripAvgExToday * 0.15) {
+    badge = `+${pct ?? "—"}%`;
+    badgeClass = "bg-[#fff7ed] text-[#b45309]";
+    insight = `略高過平均 ${formatMoney(delta, trip.targetCurrency)}`;
+    insightClass = "text-[#b45309]";
+  } else if (tripAvgExToday > 0 && delta <= -tripAvgExToday * 0.25) {
+    badge = "慳緊";
+    badgeClass = "bg-jade/15 text-jade-deep";
+    insight = `慳咗 ${formatMoney(-delta, trip.targetCurrency)}${pct !== null ? `（${pct}%）` : ""} · 節奏健康`;
+    insightClass = "text-jade-deep";
+  } else if (delta < 0 && tripAvgExToday > 0) {
+    badge = `${pct ?? "—"}%`;
+    badgeClass = "bg-jade-soft text-jade-deep";
+    insight =
+      headroom > 0
+        ? `仲可以再用約 ${formatMoney(headroom, trip.targetCurrency)} 先到平均`
+        : `低過平均 ${formatMoney(-delta, trip.targetCurrency)}`;
+    insightClass = "text-jade";
+  }
+
+  if (
+    todaySum > 0 &&
+    dayProgress < 0.92 &&
+    projectedEod > tripAvgExToday * 1.2 &&
+    delta < tripAvgExToday * 0.15
+  ) {
+    insight = `按而家節奏收工可能約 ${formatMoney(projectedEod, trip.targetCurrency)} · 高過平均`;
+    insightClass = "text-[#b45309]";
+  }
+
+  if (spendRank != null && spendRankTotal >= 3) {
+    if (spendRank === 1) {
+      insight = `今日暫時係旅程最高消費日 · ${insight}`;
+      insightClass = "text-coral";
+    } else if (spendRank === spendRankTotal) {
+      insight = `今日暫時係旅程最慳嘅有記帳日 · ${insight}`;
+      if (insightClass === "text-ink-soft") insightClass = "text-jade-deep";
+    }
+  }
+
+  const deltaBadge =
+    todaySum === 0
+      ? "—"
+      : delta === 0
+        ? "持平"
+        : delta > 0
+          ? `↑ ${formatMoney(delta, trip.targetCurrency)}`
+          : `↓ ${formatMoney(-delta, trip.targetCurrency)}`;
+
+  const canQuickAdd = typeof onFocusQuickAdd === "function";
+
+  return (
+    <div className="rounded-2xl border border-jade/20 bg-gradient-to-br from-white to-[#f0fdf9]/80 px-3 py-2.5 shadow-[var(--shadow-soft)]">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[10px] font-bold uppercase tracking-wider text-ink-faint">今日 vs 旅程日均</p>
+        <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${badgeClass}`}>{badge}</span>
+      </div>
+      <p className="mt-0.5 text-[9px] font-semibold text-ink-faint">
+        不含今日 · 基於 {priorLoggedCount} 個有記帳日 · 平均 {formatMoney(tripAvgExToday, trip.targetCurrency)}/日
+      </p>
+      <div className="mt-2 grid grid-cols-2 gap-3">
+        <div>
+          <p className="text-[10px] font-semibold text-jade-deep">今日 · {formatShortDate(todayId)}</p>
+          <p className="font-display text-xl font-black text-ink">{formatMoney(todaySum, trip.targetCurrency)}</p>
+          <p className="text-[9px] font-semibold text-ink-faint">
+            {todayCount > 0 ? `${todayCount} 筆` : "未記帳"}
+          </p>
+        </div>
+        <div className="text-right">
+          <p className="text-[10px] font-semibold text-ink-faint">旅程日均</p>
+          <p className="font-display text-xl font-black text-jade-deep">{formatMoney(tripAvgExToday, trip.targetCurrency)}</p>
+          <p className="text-[9px] font-semibold text-ink-faint">其他有記帳日</p>
+        </div>
+      </div>
+      <div className="mt-2.5 space-y-1.5">
+        <div className="flex items-center gap-2">
+          <span className="w-10 shrink-0 text-[9px] font-semibold text-jade-deep">今日</span>
+          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#efe9e0]">
+            <div
+              className={`h-full rounded-full ${delta > tripAvgExToday * 0.2 ? "bg-coral/80" : "bg-jade/70"}`}
+              style={{ width: `${todayBar}%` }}
+            />
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="w-10 shrink-0 text-[9px] font-semibold text-ink-faint">日均</span>
+          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#efe9e0]">
+            <div className="h-full rounded-full bg-ink-faint/45" style={{ width: `${avgBar}%` }} />
+          </div>
+        </div>
+      </div>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+        <span
+          className={`text-[10px] font-bold ${
+            delta > 0 ? "text-coral" : delta < 0 ? "text-jade-deep" : "text-ink-faint"
+          }`}
+        >
+          {deltaBadge}
+          {pct !== null && todaySum > 0 && delta !== 0 ? ` · ${pct > 0 ? "+" : ""}${pct}%` : ""}
+        </span>
+        {canQuickAdd && todayCount === 0 && (
+          <button
+            type="button"
+            onClick={onFocusQuickAdd}
+            className="rounded-full border border-jade/25 bg-white px-2.5 py-1 text-[10px] font-bold text-jade-deep active:scale-[0.98]"
+          >
+            記今日第一筆
+          </button>
+        )}
+      </div>
+      <p className={`mt-1.5 text-center text-[11px] font-semibold leading-snug ${insightClass}`}>{insight}</p>
+    </div>
+  );
+}
+
 export function TodayBiggestTripRankPanel({ trip, expenses }) {
   const todayId = toDateId(new Date());
 

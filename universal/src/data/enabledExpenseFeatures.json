@@ -97,9 +97,10 @@
     "today-median-entry-benchmark",
     "consecutive-lower-spend-streak",
     "today-vs-first-trip-day",
-    "yesterday-vs-trip-avg"
+    "yesterday-vs-trip-avg",
+    "today-vs-trip-logged-avg"
   ],
-  "updatedAt": "2026-12-09T17:51:37.981Z",
-  "lastFeatureId": "trip-spend-concentration",
-  "lastTitle": "使費集中日洞察"
+  "updatedAt": "2026-12-10T02:04:12.088Z",
+  "lastFeatureId": "today-vs-trip-logged-avg",
+  "lastTitle": "今日 vs 旅程日均"
 }

@@ -38,6 +38,7 @@ import {
   ConsecutiveLowerSpendStreakPanel,
   TodayVsFirstTripDayPanel,
   YesterdayVsTripAvgPanel,
+  TodayVsTripLoggedAvgPanel,
   TodayVsTripPacePanel,
   TodayVsMedianDayPanel,
   TodayVsSevenDayAvgPanel,
@@ -952,6 +953,12 @@ export default function ExpenseTab({
             <TodayVsFirstTripDayPanel trip={trip} expenses={expenses} onViewDay={viewDayInLedger} />
 
             <YesterdayVsTripAvgPanel trip={trip} expenses={expenses} onViewDay={viewDayInLedger} />
+
+            <TodayVsTripLoggedAvgPanel
+              trip={trip}
+              expenses={expenses}
+              onFocusQuickAdd={focusQuickAdd}
+            />
 
             <TodayDualCurrencyPanel trip={trip} expenses={expenses} rate={rate} />
 
