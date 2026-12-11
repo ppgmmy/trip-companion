@@ -1195,6 +1195,13 @@
       "id": "today-leader-category-daily-baseline",
       "title": "今日主打分類 vs 該類日均",
       "description": "對比今日最使錢分類同旅程其他日子該類日均（不含今日），秒知購物或餐飲係咪異常爆升。"
+    },
+    {
+      "date": "2026-12-12",
+      "id": "trip-budget-milestones",
+      "title": "旅程預算里程碑",
+      "description": "以 25／50／75／90% 關卡顯示預算進度，標示已達成關卡與距離下一關，回顧邊日跨線更有感。",
+      "cycle": true
     }
   ]
 }
