@@ -4965,6 +4965,219 @@ export function TodayVsTripLoggedAvgPanel({ trip, expenses, onFocusQuickAdd }) {
   );
 }
 
+export function TodayLeaderCategoryDailyBaselinePanel({
+  trip,
+  expenses,
+  filterCategory,
+  setFilterCategory,
+}) {
+  const todayId = toDateId(new Date());
+
+  const stats = useMemo(() => {
+    const tripEnd = trip.endDate || todayId;
+    if (!trip.startDate || todayId < trip.startDate || todayId > tripEnd) return null;
+
+    const todayEntries = expenses.filter((e) => e.date === todayId);
+    const todayByCat = {};
+    todayEntries.forEach((e) => {
+      const amt = Number(e.amount) || 0;
+      if (amt <= 0 || !e.categoryId) return;
+      todayByCat[e.categoryId] = (todayByCat[e.categoryId] || 0) + amt;
+    });
+
+    const todayRanked = Object.entries(todayByCat)
+      .map(([id, value]) => {
+        const meta = EXPENSE_CATEGORIES.find((c) => c.id === id);
+        return { id, label: meta?.label || id, color: meta?.color || "#64748b", value };
+      })
+      .sort((a, b) => b.value - a.value);
+
+    if (!todayRanked.length) return null;
+
+    const priorIds = elapsedTripDateIds(trip).filter((id) => id !== todayId);
+
+    function categoryDailyBaseline(categoryId) {
+      const dailyValues = priorIds
+        .map((dateId) =>
+          expenses
+            .filter((e) => e.date === dateId && e.categoryId === categoryId)
+            .reduce((s, e) => s + (Number(e.amount) || 0), 0),
+        )
+        .filter((v) => v > 0);
+      if (!dailyValues.length) return null;
+      const sum = dailyValues.reduce((s, v) => s + v, 0);
+      return { avg: sum / dailyValues.length, sampleDays: dailyValues.length };
+    }
+
+    const rows = todayRanked
+      .map((row) => {
+        const baseline = categoryDailyBaseline(row.id);
+        if (!baseline) return { ...row, avg: null, sampleDays: 0, delta: 0, ratio: 0, pct: null };
+        const delta = row.value - baseline.avg;
+        const ratio = baseline.avg > 0 ? row.value / baseline.avg : row.value > 0 ? 2 : 0;
+        const pct = baseline.avg > 0 ? Math.round((delta / baseline.avg) * 100) : null;
+        return { ...row, ...baseline, delta, ratio, pct };
+      })
+      .sort((a, b) => {
+        if (a.avg == null && b.avg == null) return b.value - a.value;
+        if (a.avg == null) return 1;
+        if (b.avg == null) return -1;
+        return b.ratio - a.ratio;
+      });
+
+    const leader = todayRanked[0];
+    const focus =
+      rows.find((r) => r.id === leader.id && r.avg != null) ??
+      rows.find((r) => r.avg != null) ??
+      leader;
+
+    const todayTotal = todayRanked.reduce((s, r) => s + r.value, 0);
+    const leaderShare = todayTotal > 0 ? leader.value / todayTotal : 0;
+
+    return { focus, leader, leaderShare, hasComparable: focus.avg != null };
+  }, [expenses, todayId, trip]);
+
+  if (!isFeatureEnabled("today-leader-category-daily-baseline")) return null;
+  if (!stats) return null;
+
+  const { focus, leader, leaderShare, hasComparable } = stats;
+  const dayPct = Math.round(leaderShare * 100);
+  const canFilter = isFeatureEnabled("category-filter") && typeof setFilterCategory === "function";
+  const isFiltered = filterCategory === focus.id;
+
+  let badge = "無基線";
+  let badgeClass = "bg-shell text-ink-soft";
+  let insight = `今日以「${leader.label}」為主（${dayPct}%）· 旅程未夠其他日參考`;
+  let insightClass = "text-ink-faint";
+
+  const maxBar = Math.max(focus.value, focus.avg ?? 0, 1);
+  const todayBar = Math.max(6, Math.round((focus.value / maxBar) * 100));
+  const avgBar = focus.avg != null ? Math.max(6, Math.round((focus.avg / maxBar) * 100)) : 0;
+
+  if (hasComparable && focus.avg != null) {
+    const { delta, ratio, pct, avg, sampleDays } = focus;
+    if (ratio >= 1.5) {
+      badge = pct !== null && pct > 0 ? `+${pct}%` : "明顯偏高";
+      badgeClass = "bg-coral/10 text-coral";
+      insight = `「${focus.label}」比該類日均多 ${formatMoney(delta, trip.targetCurrency)} · 今日偏科較勁`;
+      insightClass = "text-coral";
+    } else if (ratio >= 1.2) {
+      badge = `+${pct ?? "—"}%`;
+      badgeClass = "bg-[#fff7ed] text-[#b45309]";
+      insight = `高過該類日均 ${formatMoney(delta, trip.targetCurrency)} · 留意是否大額集中`;
+      insightClass = "text-[#b45309]";
+    } else if (ratio <= 0.7 && focus.value > 0) {
+      badge = `${pct ?? "—"}%`;
+      badgeClass = "bg-jade/15 text-jade-deep";
+      insight = `低過該類日均 ${formatMoney(-delta, trip.targetCurrency)} · 今日較收`;
+      insightClass = "text-jade-deep";
+    } else if (ratio <= 0.9 && focus.value > 0) {
+      badge = "接近基線";
+      badgeClass = "bg-jade-soft text-jade-deep";
+      insight = `「${focus.label}」同旅程該類日均差不多 · 節奏穩定`;
+      insightClass = "text-jade";
+    } else {
+      badge = "接近基線";
+      badgeClass = "bg-shell text-ink-soft";
+      insight = `基於 ${sampleDays} 個有該類支出的日子 · 日均 ${formatMoney(avg, trip.targetCurrency)}`;
+      insightClass = "text-ink-soft";
+    }
+  }
+
+  function onCardTap() {
+    if (!canFilter) return;
+    setFilterCategory(isFiltered ? "all" : focus.id);
+  }
+
+  const deltaBadge =
+    !hasComparable || focus.avg == null
+      ? "—"
+      : focus.delta === 0
+        ? "持平"
+        : focus.delta > 0
+          ? `↑ ${formatMoney(focus.delta, trip.targetCurrency)}`
+          : `↓ ${formatMoney(-focus.delta, trip.targetCurrency)}`;
+
+  return (
+    <div className="rounded-2xl border border-[#e8dfd3] bg-gradient-to-br from-white via-[#fffbeb]/20 to-shell/40 px-3 py-2.5 shadow-[var(--shadow-soft)]">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[10px] font-bold uppercase tracking-wider text-ink-faint">今日主打分類 vs 該類日均</p>
+        <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${badgeClass}`}>{badge}</span>
+      </div>
+      <button
+        type="button"
+        onClick={onCardTap}
+        disabled={!canFilter}
+        className={`mt-2 w-full rounded-xl px-1 py-0.5 text-left transition active:scale-[0.99] disabled:cursor-default ${
+          isFiltered ? "bg-jade/10 ring-1 ring-jade/35" : ""
+        }`}
+      >
+        <div className="flex items-start gap-3">
+          <div
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-base font-black text-white shadow-sm"
+            style={{ backgroundColor: focus.color }}
+            aria-hidden
+          >
+            {focus.label.slice(0, 1)}
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="font-display text-lg font-black text-ink">{focus.label}</p>
+            <p className="mt-0.5 text-sm font-semibold text-ink-soft">
+              今日 {formatMoney(focus.value, trip.targetCurrency)}
+              <span className="text-ink-faint"> · 佔 {dayPct}%</span>
+            </p>
+          </div>
+          {hasComparable && focus.avg != null && (
+            <div className="shrink-0 text-right">
+              <p className="text-[10px] font-semibold text-ink-faint">該類日均</p>
+              <p className="font-display text-lg font-black text-jade-deep">{formatMoney(focus.avg, trip.targetCurrency)}</p>
+              <p className="text-[9px] font-semibold text-ink-faint">{focus.sampleDays} 日參考</p>
+            </div>
+          )}
+        </div>
+      </button>
+      {hasComparable && (
+        <div className="mt-2.5 space-y-1.5">
+          <div className="flex items-center gap-2">
+            <span className="w-10 shrink-0 text-[9px] font-semibold text-jade-deep">今日</span>
+            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#efe9e0]">
+              <div
+                className={`h-full rounded-full ${(focus.ratio ?? 0) > 1.2 ? "bg-coral/80" : ""}`}
+                style={{
+                  width: `${todayBar}%`,
+                  ...((focus.ratio ?? 0) > 1.2 ? {} : { backgroundColor: focus.color }),
+                }}
+              />
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="w-10 shrink-0 text-[9px] font-semibold text-ink-faint">日均</span>
+            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#efe9e0]">
+              <div className="h-full rounded-full bg-ink-faint/40" style={{ width: `${avgBar}%` }} />
+            </div>
+          </div>
+          <div className="flex justify-center">
+            <span
+              className={`text-[10px] font-bold ${
+                (focus.delta ?? 0) > 0 ? "text-coral" : (focus.delta ?? 0) < 0 ? "text-jade-deep" : "text-ink-faint"
+              }`}
+            >
+              {deltaBadge}
+              {focus.pct != null && focus.delta !== 0 ? ` · ${focus.pct > 0 ? "+" : ""}${focus.pct}%` : ""}
+            </span>
+          </div>
+        </div>
+      )}
+      <p className={`mt-1.5 text-center text-[11px] font-semibold leading-snug ${insightClass}`}>{insight}</p>
+      {canFilter && (
+        <p className="mt-1 text-center text-[10px] font-semibold text-jade">
+          {isFiltered ? "已篩選此分類 · 再撳取消" : "撳卡片篩選此分類支出"}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function TodayBiggestTripRankPanel({ trip, expenses }) {
   const todayId = toDateId(new Date());
 

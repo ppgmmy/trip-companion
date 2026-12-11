@@ -608,4 +608,10 @@ export const EXPENSE_DAILY_BACKLOG = [
     description: "即時對比今日累計使費同旅程其他有記帳日平均（不含今日），出門途中隨時知今日系收定放、仲可以花幾多。",
     pillar: "convenience",
   },
+  {
+    id: "today-leader-category-daily-baseline",
+    title: "今日主打分類 vs 該類日均",
+    description: "對比今日最使錢分類同旅程其他日子該類日均（不含今日），秒知購物或餐飲係咪異常爆升。",
+    pillar: "analysis",
+  },
 ];

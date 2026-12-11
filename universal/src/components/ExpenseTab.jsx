@@ -39,6 +39,7 @@ import {
   TodayVsFirstTripDayPanel,
   YesterdayVsTripAvgPanel,
   TodayVsTripLoggedAvgPanel,
+  TodayLeaderCategoryDailyBaselinePanel,
   TodayVsTripPacePanel,
   TodayVsMedianDayPanel,
   TodayVsSevenDayAvgPanel,
@@ -958,6 +959,13 @@ export default function ExpenseTab({
               trip={trip}
               expenses={expenses}
               onFocusQuickAdd={focusQuickAdd}
+            />
+
+            <TodayLeaderCategoryDailyBaselinePanel
+              trip={trip}
+              expenses={expenses}
+              filterCategory={filterCategory}
+              setFilterCategory={setFilterCategory}
             />
 
             <TodayDualCurrencyPanel trip={trip} expenses={expenses} rate={rate} />

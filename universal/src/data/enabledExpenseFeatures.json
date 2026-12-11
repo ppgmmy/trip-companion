@@ -98,9 +98,10 @@
     "consecutive-lower-spend-streak",
     "today-vs-first-trip-day",
     "yesterday-vs-trip-avg",
-    "today-vs-trip-logged-avg"
+    "today-vs-trip-logged-avg",
+    "today-leader-category-daily-baseline"
   ],
-  "updatedAt": "2026-12-10T16:42:27.663Z",
-  "lastFeatureId": "category-pace-drift",
-  "lastTitle": "分類節奏漂移"
+  "updatedAt": "2026-12-11T02:04:02.231Z",
+  "lastFeatureId": "today-leader-category-daily-baseline",
+  "lastTitle": "今日主打分類 vs 該類日均"
 }

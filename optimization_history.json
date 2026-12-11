@@ -1189,6 +1189,12 @@
       "title": "分類節奏漂移",
       "description": "對比各分類已用佔比同旅程時間進度，標出超前同落後類別，後段調整消費更有方向。",
       "cycle": true
+    },
+    {
+      "date": "2026-12-11",
+      "id": "today-leader-category-daily-baseline",
+      "title": "今日主打分類 vs 該類日均",
+      "description": "對比今日最使錢分類同旅程其他日子該類日均（不含今日），秒知購物或餐飲係咪異常爆升。"
     }
   ]
 }
