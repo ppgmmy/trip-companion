@@ -101,7 +101,7 @@
     "today-vs-trip-logged-avg",
     "today-leader-category-daily-baseline"
   ],
-  "updatedAt": "2026-12-14T17:10:31.949Z",
-  "lastFeatureId": "median-pace-forecast",
-  "lastTitle": "中位節奏預估"
+  "updatedAt": "2026-12-15T21:30:11.249Z",
+  "lastFeatureId": "over-budget-day-streak",
+  "lastTitle": "連續超支日警示"
 }
