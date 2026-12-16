@@ -99,9 +99,10 @@
     "today-vs-first-trip-day",
     "yesterday-vs-trip-avg",
     "today-vs-trip-logged-avg",
-    "today-leader-category-daily-baseline"
+    "today-leader-category-daily-baseline",
+    "leader-category-seven-day-trend"
   ],
-  "updatedAt": "2026-12-15T21:30:11.249Z",
-  "lastFeatureId": "over-budget-day-streak",
-  "lastTitle": "連續超支日警示"
+  "updatedAt": "2026-12-16T02:10:00.000Z",
+  "lastFeatureId": "leader-category-seven-day-trend",
+  "lastTitle": "主打分類 7 日走勢"
 }

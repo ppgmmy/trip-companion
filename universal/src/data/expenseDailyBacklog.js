@@ -614,4 +614,10 @@ export const EXPENSE_DAILY_BACKLOG = [
     description: "對比今日最使錢分類同旅程其他日子該類日均（不含今日），秒知購物或餐飲係咪異常爆升。",
     pillar: "analysis",
   },
+  {
+    id: "leader-category-seven-day-trend",
+    title: "主打分類 7 日走勢",
+    description: "跟住今日最使錢分類，用可點選嘅 7 日迷你走勢圖睇近一週該類升跌，一撳即可篩選明細。",
+    pillar: "stickiness",
+  },
 ];

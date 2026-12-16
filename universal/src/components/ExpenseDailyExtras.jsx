@@ -5178,6 +5178,150 @@ export function TodayLeaderCategoryDailyBaselinePanel({
   );
 }
 
+function tripLast7DateIdsEnding(trip, endId) {
+  const ids = [];
+  for (let offset = 6; offset >= 0; offset -= 1) {
+    const id = shiftDateId(endId, -offset);
+    if (trip.startDate && id < trip.startDate) continue;
+    if (trip.endDate && id > trip.endDate) continue;
+    ids.push(id);
+  }
+  return ids;
+}
+
+function sumCategoryByDate(expenses, dateId, categoryId) {
+  return expenses
+    .filter((e) => e.date === dateId && e.categoryId === categoryId)
+    .reduce((s, e) => s + (Number(e.amount) || 0), 0);
+}
+
+export function LeaderCategorySevenDayTrendPanel({
+  trip,
+  expenses,
+  filterCategory,
+  setFilterCategory,
+}) {
+  const todayId = toDateId(new Date());
+
+  const stats = useMemo(() => {
+    const tripEnd = trip.endDate || todayId;
+    if (!trip.startDate || todayId < trip.startDate || todayId > tripEnd) return null;
+
+    const todayEntries = expenses.filter((e) => e.date === todayId);
+    const todayByCat = {};
+    todayEntries.forEach((e) => {
+      const amt = Number(e.amount) || 0;
+      if (amt <= 0 || !e.categoryId) return;
+      todayByCat[e.categoryId] = (todayByCat[e.categoryId] || 0) + amt;
+    });
+
+    const leaderEntry = Object.entries(todayByCat).sort((a, b) => b[1] - a[1])[0];
+    if (!leaderEntry) return null;
+
+    const [categoryId, todayCatSum] = leaderEntry;
+    const meta = EXPENSE_CATEGORIES.find((c) => c.id === categoryId);
+    const label = meta?.label || categoryId;
+    const color = meta?.color || "#64748b";
+
+    const dateIds = tripLast7DateIdsEnding(trip, todayId);
+    if (dateIds.length < 2) return null;
+
+    const values = dateIds.map((id) => sumCategoryByDate(expenses, id, categoryId));
+    const nonzeroDays = values.filter((v) => v > 0).length;
+    if (nonzeroDays < 1) return null;
+
+    const recent3 = values.slice(-3).reduce((s, v) => s + v, 0);
+    const prior3 = values.slice(-6, -3).reduce((s, v) => s + v, 0);
+    const momentum = recent3 - prior3;
+
+    return { categoryId, label, color, todayCatSum, dateIds, values, momentum, recent3, prior3 };
+  }, [expenses, todayId, trip]);
+
+  if (!isFeatureEnabled("leader-category-seven-day-trend")) return null;
+  if (!stats) return null;
+
+  const { categoryId, label, color, dateIds, values, momentum, recent3, prior3 } = stats;
+  const canFilter = isFeatureEnabled("category-filter") && typeof setFilterCategory === "function";
+  const isFiltered = filterCategory === categoryId;
+
+  let badge = "走勢穩定";
+  let badgeClass = "bg-shell text-ink-soft";
+  let insight = `近 7 日「${label}」支出節奏平穩，撳點可對照每日金額`;
+  let insightClass = "text-ink-soft";
+
+  if (prior3 === 0 && recent3 > 0) {
+    badge = "本週起步";
+    badgeClass = "bg-jade-soft text-jade-deep";
+    insight = `近 3 日該類共 ${formatMoney(recent3, trip.targetCurrency)} · 剛開始有記錄`;
+    insightClass = "text-jade";
+  } else if (momentum > 0 && prior3 > 0) {
+    const pct = Math.round((momentum / prior3) * 100);
+    badge = pct >= 35 ? "升溫" : "略升";
+    badgeClass = pct >= 35 ? "bg-coral/10 text-coral" : "bg-[#fff7ed] text-[#b45309]";
+    insight =
+      pct >= 35
+        ? `近 3 日比再前 3 日多 ${formatMoney(momentum, trip.targetCurrency)}（+${pct}%）· 留意集中消費`
+        : `近 3 日該類多咗 ${formatMoney(momentum, trip.targetCurrency)}`;
+    insightClass = pct >= 35 ? "text-coral" : "text-[#b45309]";
+  } else if (momentum < 0 && prior3 > 0) {
+    const pct = Math.round((-momentum / prior3) * 100);
+    badge = pct >= 25 ? "收油" : "略降";
+    badgeClass = "bg-jade/15 text-jade-deep";
+    insight = `近 3 日比再前 3 日慳 ${formatMoney(-momentum, trip.targetCurrency)}${pct >= 10 ? `（-${pct}%）` : ""}`;
+    insightClass = "text-jade-deep";
+  }
+
+  function onHeaderTap() {
+    if (!canFilter) return;
+    setFilterCategory(isFiltered ? "all" : categoryId);
+  }
+
+  return (
+    <div className="rounded-2xl border border-[#e8dfd3] bg-gradient-to-br from-white via-[#f0fdf9]/25 to-shell/30 px-3 py-2.5 shadow-[var(--shadow-soft)]">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[10px] font-bold uppercase tracking-wider text-ink-faint">主打分類 · 近 7 日走勢</p>
+        <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${badgeClass}`}>{badge}</span>
+      </div>
+      <button
+        type="button"
+        onClick={onHeaderTap}
+        disabled={!canFilter}
+        className={`mt-1.5 flex w-full items-center gap-2 rounded-xl px-2 py-1.5 text-left transition active:scale-[0.99] disabled:cursor-default ${
+          isFiltered ? "bg-jade/10 ring-1 ring-jade/30" : "hover:bg-shell/60"
+        }`}
+      >
+        <span
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-sm font-black text-white"
+          style={{ backgroundColor: color }}
+          aria-hidden
+        >
+          {label.slice(0, 1)}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-display text-base font-black text-ink">{label}</span>
+          <span className="block text-[10px] font-semibold text-ink-faint">今日此類 · 7 日點陣可點選日期</span>
+        </span>
+      </button>
+      <div className="mt-2">
+        <Sparkline
+          values={values}
+          dateIds={dateIds}
+          formatValue={(v) => formatMoney(v, trip.targetCurrency)}
+          lastPointLabel="今日"
+          lastAxisLabel="今"
+          avgLabel="7 日"
+        />
+      </div>
+      <p className={`mt-1 text-center text-[11px] font-semibold leading-snug ${insightClass}`}>{insight}</p>
+      {canFilter && (
+        <p className="mt-1 text-center text-[10px] font-semibold text-jade">
+          {isFiltered ? "已篩選此分類 · 再撳標題取消" : "撳分類標題篩選近 7 日相關支出"}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function TodayBiggestTripRankPanel({ trip, expenses }) {
   const todayId = toDateId(new Date());
 
