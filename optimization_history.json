@@ -1249,6 +1249,13 @@
       "id": "today-last-entry-recency",
       "title": "上次記帳多久前",
       "description": "顯示今日最後一筆記帳距而家有幾耐，附金額同分類摘要，一撳快速補記，減少漏記。"
+    },
+    {
+      "date": "2026-12-18",
+      "id": "today-weekday-trip-benchmark",
+      "title": "今日 vs 同週幾平均",
+      "description": "將今日使費對照旅程中其他同一星期幾嘅平均，週末或固定購物日係咪又使多咗，一眼知今日節奏係咪典型。",
+      "cycle": true
     }
   ]
 }
