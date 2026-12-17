@@ -620,4 +620,10 @@ export const EXPENSE_DAILY_BACKLOG = [
     description: "跟住今日最使錢分類，用可點選嘅 7 日迷你走勢圖睇近一週該類升跌，一撳即可篩選明細。",
     pillar: "stickiness",
   },
+  {
+    id: "today-last-entry-recency",
+    title: "上次記帳多久前",
+    description: "顯示今日最後一筆記帳距而家有幾耐，附金額同分類摘要，一撳快速補記，減少漏記。",
+    pillar: "convenience",
+  },
 ];

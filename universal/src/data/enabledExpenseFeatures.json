@@ -100,9 +100,10 @@
     "yesterday-vs-trip-avg",
     "today-vs-trip-logged-avg",
     "today-leader-category-daily-baseline",
-    "leader-category-seven-day-trend"
+    "leader-category-seven-day-trend",
+    "today-last-entry-recency"
   ],
-  "updatedAt": "2026-12-16T19:52:51.321Z",
-  "lastFeatureId": "budget-recovery-route",
-  "lastTitle": "尾段追預算路線"
+  "updatedAt": "2026-12-17T02:10:00.000Z",
+  "lastFeatureId": "today-last-entry-recency",
+  "lastTitle": "上次記帳多久前"
 }

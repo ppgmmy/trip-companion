@@ -5322,6 +5322,166 @@ export function LeaderCategorySevenDayTrendPanel({
   );
 }
 
+function expenseLogTimestamp(entry) {
+  const t = entry?.updatedAt ?? entry?.createdAt;
+  return typeof t === "number" && Number.isFinite(t) && t > 0 ? t : null;
+}
+
+function formatRecencyZh(msAgo) {
+  const ms = Math.max(0, msAgo);
+  if (ms < 45_000) return "剛剛";
+  const mins = Math.floor(ms / 60_000);
+  if (mins < 60) return `${mins} 分鐘前`;
+  const hours = Math.floor(ms / 3_600_000);
+  if (hours < 24) return `${hours} 小時前`;
+  const days = Math.floor(ms / 86_400_000);
+  return `${days} 日前`;
+}
+
+function formatShortClock(ts) {
+  const d = new Date(ts);
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+
+export function TodayLastEntryRecencyPanel({ trip, expenses, onFocusQuickAdd }) {
+  const todayId = toDateId(new Date());
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 60_000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const stats = useMemo(() => {
+    const tripEnd = trip.endDate || todayId;
+    if (!trip.startDate || todayId < trip.startDate || todayId > tripEnd) return null;
+
+    const withTs = expenses
+      .map((e) => ({ entry: e, ts: expenseLogTimestamp(e), amount: Number(e.amount) || 0 }))
+      .filter((row) => row.amount > 0 && row.ts != null);
+
+    const todayRows = withTs.filter((row) => row.entry.date === todayId);
+    const todayCount = expenses.filter((e) => e.date === todayId && (Number(e.amount) || 0) > 0).length;
+
+    if (todayRows.length > 0) {
+      const latest = todayRows.reduce((best, row) => (row.ts > best.ts ? row : best), todayRows[0]);
+      return {
+        scope: "today",
+        entry: latest.entry,
+        ts: latest.ts,
+        todayCount,
+        todayWithTs: todayRows.length,
+      };
+    }
+
+    if (withTs.length === 0) return todayCount > 0 ? { scope: "today-no-ts", todayCount, todayWithTs: 0 } : null;
+
+    const latest = withTs.reduce((best, row) => (row.ts > best.ts ? row : best), withTs[0]);
+    return {
+      scope: "trip",
+      entry: latest.entry,
+      ts: latest.ts,
+      todayCount,
+      todayWithTs: 0,
+    };
+  }, [expenses, todayId, trip]);
+
+  if (!isFeatureEnabled("today-last-entry-recency")) return null;
+  if (!stats) return null;
+
+  if (stats.scope === "today-no-ts") {
+    return (
+      <div className="rounded-2xl border border-[#e8dfd3] bg-gradient-to-br from-white to-shell/40 px-3 py-2.5 shadow-[var(--shadow-soft)]">
+        <p className="text-[10px] font-bold uppercase tracking-wider text-ink-faint">上次記帳 · 今日</p>
+        <p className="mt-1 font-display text-lg font-black text-ink">今日有 {stats.todayCount} 筆</p>
+        <p className="mt-1 text-center text-[11px] font-semibold text-ink-soft">舊記錄未有時間戳，新記帳會顯示「幾耐前」</p>
+      </div>
+    );
+  }
+
+  const { entry, ts, scope, todayCount } = stats;
+  const msAgo = now - ts;
+  const recency = formatRecencyZh(msAgo);
+  const cat = EXPENSE_CATEGORIES.find((c) => c.id === entry.categoryId);
+  const label = cat?.label || entry.categoryId || "開支";
+  const color = cat?.color || "#64748b";
+
+  let badge = recency;
+  let badgeClass = "bg-jade-soft text-jade-deep";
+  let insight = `於 ${formatShortClock(ts)} 記入 · 今日共 ${todayCount} 筆`;
+  let insightClass = "text-ink-soft";
+
+  if (scope === "trip") {
+    badge = "今日未記";
+    badgeClass = "bg-[#fff7ed] text-[#b45309]";
+    insight = `最近一筆係 ${recency}（${entry.date === todayId ? "今日" : entry.date}）· 撳下面補記今日`;
+    insightClass = "text-[#b45309]";
+  } else if (msAgo >= 6 * 3_600_000) {
+    badgeClass = "bg-coral/10 text-coral";
+    insight = "超過 6 小時無新記帳 · 有漏記？撳一下快速補記";
+    insightClass = "text-coral";
+  } else if (msAgo >= 2 * 3_600_000) {
+    badgeClass = "bg-[#fff7ed] text-[#b45309]";
+    insight = "已一陣無記帳 · 順手補返零碎支出";
+    insightClass = "text-[#b45309]";
+  } else if (msAgo < 15 * 60_000) {
+    insight = "記帳節奏緊湊 · 繼續保持";
+    insightClass = "text-jade";
+  }
+
+  const canQuickAdd = typeof onFocusQuickAdd === "function";
+
+  const inner = (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[10px] font-bold uppercase tracking-wider text-ink-faint">
+          {scope === "today" ? "上次記帳 · 今日" : "上次記帳 · 旅程"}
+        </p>
+        <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${badgeClass}`}>{badge}</span>
+      </div>
+      <div className="mt-2 flex items-start gap-3">
+        <div
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-base font-black text-white shadow-sm"
+          style={{ backgroundColor: color }}
+          aria-hidden
+        >
+          {label.slice(0, 1)}
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="font-display text-2xl font-black text-ink">{recency}</p>
+          <p className="mt-0.5 text-sm font-semibold text-ink-soft">
+            {formatMoney(Number(entry.amount) || 0, trip.targetCurrency)}
+            <span className="text-ink-faint"> · {label}</span>
+          </p>
+          {entry.note && entry.note !== label && (
+            <p className="mt-0.5 truncate text-[10px] font-medium text-ink-faint">{entry.note}</p>
+          )}
+        </div>
+      </div>
+      <p className={`mt-2 text-center text-[11px] font-semibold leading-snug ${insightClass}`}>{insight}</p>
+    </>
+  );
+
+  if (!canQuickAdd) {
+    return (
+      <div className="rounded-2xl border border-[#e8dfd3] bg-gradient-to-br from-white via-[#f0fdf9]/20 to-shell/30 px-3 py-2.5 shadow-[var(--shadow-soft)]">
+        {inner}
+      </div>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={() => onFocusQuickAdd()}
+      className="w-full rounded-2xl border border-jade/20 bg-gradient-to-br from-white via-[#f0fdf9]/30 to-shell/30 px-3 py-2.5 text-left shadow-[var(--shadow-soft)] transition active:scale-[0.99]"
+    >
+      {inner}
+      <p className="mt-1.5 text-center text-[10px] font-semibold text-jade">撳卡片開快速記帳</p>
+    </button>
+  );
+}
+
 export function TodayBiggestTripRankPanel({ trip, expenses }) {
   const todayId = toDateId(new Date());
 
