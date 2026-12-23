@@ -1287,16 +1287,23 @@
     },
     {
       "date": "2026-12-23",
+      "id": "today-category-mix-vs-trip",
+      "title": "今日分類結構 vs 旅程",
+      "description": "並排對比今日各分類佔比同旅程整體習慣，秒知今日係餐飲日、購物日定節奏異常。"
+    },
+    {
+      "date": "2026-12-23",
       "id": "today-vs-first-trip-day",
       "title": "出發首日 vs 今日使費",
       "description": "並排出發當日同今日總使費與筆數，一撳可跳到出發日明細，唔使逐日翻查就能對照節奏有冇加快。",
       "cycle": true
     },
     {
-      "date": "2026-12-23",
-      "id": "today-category-mix-vs-trip",
-      "title": "今日分類結構 vs 旅程",
-      "description": "並排對比今日各分類佔比同旅程整體習慣，秒知今日係餐飲日、購物日定節奏異常。"
+      "date": "2026-12-24",
+      "id": "yesterday-vs-trip-avg",
+      "title": "昨日 vs 旅程日均",
+      "description": "將昨日使費對照旅程有記帳日嘅平均，晨間回顧一下昨日係Heavy day定慳費日，調整今日節奏更有數。",
+      "cycle": true
     }
   ]
 }
