@@ -7019,6 +7019,164 @@ export function TodayCategoryShiftPanel({ trip, expenses }) {
   );
 }
 
+export function TodayCategoryMixVsTripPanel({ trip, expenses, filterCategory, setFilterCategory }) {
+  const todayId = toDateId(new Date());
+  const tripEnd = trip.endDate || todayId;
+
+  const stats = useMemo(() => {
+    if (!trip.startDate || todayId < trip.startDate || todayId > tripEnd) return null;
+
+    const todayMap = {};
+    const tripMap = {};
+    let todayTotal = 0;
+    let tripTotal = 0;
+
+    expenses.forEach((e) => {
+      const amt = Number(e.amount) || 0;
+      if (amt <= 0) return;
+      const d = e.date;
+      if (!d || d < trip.startDate || d > tripEnd) return;
+      const cid = e.categoryId || "other";
+      tripMap[cid] = (tripMap[cid] || 0) + amt;
+      tripTotal += amt;
+      if (d === todayId) {
+        todayMap[cid] = (todayMap[cid] || 0) + amt;
+        todayTotal += amt;
+      }
+    });
+
+    if (todayTotal <= 0 || tripTotal <= todayTotal) return null;
+
+    const rows = Object.keys(todayMap)
+      .map((id) => {
+        const meta = EXPENSE_CATEGORIES.find((c) => c.id === id);
+        const todayAmt = todayMap[id] || 0;
+        const tripAmt = tripMap[id] || 0;
+        const todayPct = Math.round((todayAmt / todayTotal) * 100);
+        const tripPct = Math.round((tripAmt / tripTotal) * 100);
+        return {
+          id,
+          label: meta?.label || id,
+          color: meta?.color || "#64748b",
+          todayAmt,
+          todayPct,
+          tripPct,
+          deltaPp: todayPct - tripPct,
+        };
+      })
+      .filter((r) => r.todayAmt > 0)
+      .sort((a, b) => b.todayAmt - a.todayAmt)
+      .slice(0, 4);
+
+    if (!rows.length) return null;
+
+    const top = rows[0];
+    let insight = `今日「${top.label}」佔 ${top.todayPct}%，旅程整體 ${top.tripPct}%`;
+    if (top.deltaPp >= 15) {
+      insight = `今日結構偏「${top.label}」· 比旅程平均高 ${top.deltaPp} 個百分點`;
+    } else if (top.deltaPp <= -12) {
+      insight = `今日「${top.label}」佔比明顯低過旅程習慣 · 其他分類為主`;
+    } else if (rows.every((r) => Math.abs(r.deltaPp) <= 8)) {
+      insight = "今日分類比例同旅程習慣差不多，節奏穩定";
+    } else {
+      const swing = rows.find((r) => Math.abs(r.deltaPp) >= 10);
+      if (swing && swing.id !== top.id) {
+        insight = `「${swing.label}」今日佔比比旅程${swing.deltaPp > 0 ? "高" : "低"} ${Math.abs(swing.deltaPp)} 點 · 留意結構變化`;
+      }
+    }
+
+    return { rows, insight };
+  }, [expenses, todayId, trip]);
+
+  if (!isFeatureEnabled("today-category-mix-vs-trip")) return null;
+  if (!stats) return null;
+
+  const canFilter = isFeatureEnabled("category-filter") && typeof setFilterCategory === "function";
+
+  return (
+    <div className="rounded-2xl border border-[#e8dfd3]/80 bg-gradient-to-br from-white to-shell/30 p-3 shadow-[var(--shadow-soft)]">
+      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+        <p className="text-[10px] font-bold uppercase tracking-wider text-ink-faint">今日結構 · vs 旅程習慣</p>
+        <span className="text-[9px] font-semibold text-ink-faint">% 佔當日／全旅程</span>
+      </div>
+      <ul className="space-y-2.5">
+        {stats.rows.map((r) => {
+          const active = canFilter && filterCategory === r.id;
+          let deltaLabel = "持平";
+          let deltaClass = "text-ink-faint";
+          if (r.deltaPp > 0) {
+            deltaLabel = `+${r.deltaPp}pt`;
+            deltaClass = r.deltaPp >= 12 ? "text-coral" : "text-[#b45309]";
+          } else if (r.deltaPp < 0) {
+            deltaLabel = `${r.deltaPp}pt`;
+            deltaClass = "text-jade";
+          }
+          const todayW = Math.max(6, Math.min(100, r.todayPct));
+          const tripW = Math.max(6, Math.min(100, r.tripPct));
+          const rowInner = (
+            <>
+              <div className="flex items-center justify-between gap-2">
+                <span className="flex min-w-0 items-center gap-1.5 text-xs font-bold text-ink">
+                  <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: r.color }} />
+                  <span className="truncate">{r.label}</span>
+                </span>
+                <span className={`shrink-0 text-[10px] font-bold ${deltaClass}`}>{deltaLabel}</span>
+              </div>
+              <div className="mt-1.5 space-y-1">
+                <div className="flex items-center gap-2">
+                  <span className="w-7 shrink-0 text-[9px] font-bold text-jade-deep">今日</span>
+                  <div className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-[#efe9e0]">
+                    <div
+                      className="h-full rounded-full transition-all duration-500"
+                      style={{ width: `${todayW}%`, backgroundColor: r.color }}
+                    />
+                  </div>
+                  <span className="w-9 shrink-0 text-right text-[10px] font-bold text-ink">{r.todayPct}%</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="w-7 shrink-0 text-[9px] font-semibold text-ink-faint">旅程</span>
+                  <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-[#efe9e0]">
+                    <div
+                      className="h-full rounded-full bg-[#cbd5e1] transition-all duration-500"
+                      style={{ width: `${tripW}%` }}
+                    />
+                  </div>
+                  <span className="w-9 shrink-0 text-right text-[10px] font-semibold text-ink-faint">{r.tripPct}%</span>
+                </div>
+              </div>
+              <p className="mt-0.5 text-right text-[10px] font-semibold text-ink-soft">
+                {formatMoney(r.todayAmt, trip.targetCurrency)} 今日
+              </p>
+            </>
+          );
+          if (!canFilter) {
+            return (
+              <li key={r.id} className="rounded-xl bg-white/70 px-2.5 py-2">
+                {rowInner}
+              </li>
+            );
+          }
+          return (
+            <li key={r.id}>
+              <button
+                type="button"
+                onClick={() => setFilterCategory(active ? "all" : r.id)}
+                className={`w-full rounded-xl px-2.5 py-2 text-left transition active:scale-[0.99] ${
+                  active ? "ring-2 ring-jade/40 bg-jade-soft/40" : "bg-white/70 hover:bg-white"
+                }`}
+              >
+                {rowInner}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="mt-2 text-xs leading-relaxed text-ink-soft">{stats.insight}</p>
+      {canFilter && <p className="mt-1 text-[10px] font-semibold text-ink-faint">撳分類可篩選下方明細</p>}
+    </div>
+  );
+}
+
 export function YesterdayQuickAddBar({ trip, expenses, entryDate, onSetEntryDate }) {
   const todayId = toDateId(new Date());
   const yesterdayId = shiftDateId(todayId, -1);

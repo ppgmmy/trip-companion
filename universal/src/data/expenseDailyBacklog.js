@@ -626,4 +626,10 @@ export const EXPENSE_DAILY_BACKLOG = [
     description: "顯示今日最後一筆記帳距而家有幾耐，附金額同分類摘要，一撳快速補記，減少漏記。",
     pillar: "convenience",
   },
+  {
+    id: "today-category-mix-vs-trip",
+    title: "今日分類結構 vs 旅程",
+    description: "並排對比今日各分類佔比同旅程整體習慣，秒知今日係餐飲日、購物日定節奏異常。",
+    pillar: "analysis",
+  },
 ];

@@ -101,9 +101,10 @@
     "today-vs-trip-logged-avg",
     "today-leader-category-daily-baseline",
     "leader-category-seven-day-trend",
-    "today-last-entry-recency"
+    "today-last-entry-recency",
+    "today-category-mix-vs-trip"
   ],
-  "updatedAt": "2026-12-22T17:29:42.734Z",
-  "lastFeatureId": "today-vs-first-trip-day",
-  "lastTitle": "出發首日 vs 今日使費"
+  "updatedAt": "2026-12-23T02:15:00.000Z",
+  "lastFeatureId": "today-category-mix-vs-trip",
+  "lastTitle": "今日分類結構 vs 旅程"
 }

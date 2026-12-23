@@ -74,6 +74,7 @@ import {
   LoggingStreakMilestonePanel,
   TodayPayerChips,
   TodayCategoryShiftPanel,
+  TodayCategoryMixVsTripPanel,
   EveningLoggingNudgePanel,
   MorningLoggingBriefPanel,
   RemainingBudgetCountdownPanel,
@@ -997,6 +998,13 @@ export default function ExpenseTab({
             <TripSpendConcentrationPanel trip={trip} expenses={expenses} onViewDay={viewDayInLedger} />
 
             <TodayCategoryShiftPanel trip={trip} expenses={expenses} />
+
+            <TodayCategoryMixVsTripPanel
+              trip={trip}
+              expenses={expenses}
+              filterCategory={filterCategory}
+              setFilterCategory={setFilterCategory}
+            />
 
             <CategoryWeekMomentumPanel
               trip={trip}
