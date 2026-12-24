@@ -75,6 +75,7 @@ import {
   TodayPayerChips,
   TodayCategoryShiftPanel,
   TodayCategoryMixVsTripPanel,
+  TodaySameClockVsYesterdayPanel,
   EveningLoggingNudgePanel,
   MorningLoggingBriefPanel,
   RemainingBudgetCountdownPanel,
@@ -951,6 +952,8 @@ export default function ExpenseTab({
               expenses={expenses}
               dailyAllowance={budget > 0 ? dailyAllowance : null}
             />
+
+            <TodaySameClockVsYesterdayPanel trip={trip} expenses={expenses} />
 
             <ConsecutiveLowerSpendStreakPanel trip={trip} expenses={expenses} />
 

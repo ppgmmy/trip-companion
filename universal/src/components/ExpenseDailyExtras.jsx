@@ -7177,6 +7177,122 @@ export function TodayCategoryMixVsTripPanel({ trip, expenses, filterCategory, se
   );
 }
 
+export function TodaySameClockVsYesterdayPanel({ trip, expenses }) {
+  const now = useMemo(() => new Date(), []);
+  const todayId = toDateId(now);
+  const yesterdayId = shiftDateId(todayId, -1);
+  const tripStart = trip.startDate;
+  const tripEnd = trip.endDate || todayId;
+  const yesterdayInTrip = yesterdayId >= tripStart && yesterdayId <= tripEnd;
+
+  const stats = useMemo(() => {
+    if (!yesterdayInTrip) return null;
+    const midnight = new Date(`${todayId}T00:00:00`).getTime();
+    const elapsedMs = Math.max(0, now.getTime() - midnight);
+    if (elapsedMs < 30 * 60 * 1000) return null;
+
+    const todayPartial = sumSameClockWindow(expenses, todayId, elapsedMs);
+    const yesterdayPartial = sumSameClockWindow(expenses, yesterdayId, elapsedMs);
+    const yesterdayFull = sumByDate(expenses, yesterdayId);
+    const todayFull = sumByDate(expenses, todayId);
+
+    if (todayPartial <= 0 && yesterdayPartial <= 0 && todayFull <= 0) return null;
+
+    const delta = todayPartial - yesterdayPartial;
+    let pct = null;
+    if (yesterdayPartial > 0) {
+      pct = Math.round((delta / yesterdayPartial) * 100);
+    } else if (todayPartial > 0) {
+      pct = 100;
+    }
+
+    const clock = formatClockLabel(now);
+    let insight = "同鐘點累計與昨日接近，節奏穩定";
+    let insightClass = "text-ink-soft";
+    if (yesterdayPartial === 0 && todayPartial > 0) {
+      insight = `截至 ${clock} 今日已有記帳 · 昨日同段未有支出`;
+      insightClass = "text-jade-deep";
+    } else if (delta > 0 && pct !== null && pct >= 25) {
+      insight = `截至 ${clock} 比昨日同段多 ${formatMoney(delta, trip.targetCurrency)} · 留意節奏`;
+      insightClass = "text-coral";
+    } else if (delta > 0) {
+      insight = `截至 ${clock} 略高過昨日同段 ${formatMoney(delta, trip.targetCurrency)}`;
+      insightClass = "text-[#b45309]";
+    } else if (delta < 0 && pct !== null && pct <= -20) {
+      insight = `截至 ${clock} 慳咗 ${formatMoney(-delta, trip.targetCurrency)} · 比昨日同段收油`;
+      insightClass = "text-jade-deep";
+    } else if (delta < 0) {
+      insight = `截至 ${clock} 低過昨日同段 ${formatMoney(-delta, trip.targetCurrency)}`;
+      insightClass = "text-jade";
+    }
+
+    const maxBar = Math.max(todayPartial, yesterdayPartial, 1);
+    return {
+      clock,
+      todayPartial,
+      yesterdayPartial,
+      yesterdayFull,
+      delta,
+      pct,
+      insight,
+      insightClass,
+      todayBar: Math.round((todayPartial / maxBar) * 100),
+      yesterdayBar: Math.round((yesterdayPartial / maxBar) * 100),
+    };
+  }, [expenses, now, todayId, yesterdayId, yesterdayInTrip, trip.targetCurrency]);
+
+  if (!isFeatureEnabled("today-same-clock-vs-yesterday")) return null;
+  if (!stats) return null;
+
+  const { clock, todayPartial, yesterdayPartial, yesterdayFull, delta, pct, insight, insightClass, todayBar, yesterdayBar } =
+    stats;
+
+  let deltaLabel = "同昨日同段";
+  let deltaClass = "text-ink-faint";
+  if (delta > 0) {
+    deltaLabel = pct !== null ? `+${formatMoney(delta, trip.targetCurrency)}（+${pct}%）` : `+${formatMoney(delta, trip.targetCurrency)}`;
+    deltaClass = "text-coral";
+  } else if (delta < 0) {
+    deltaLabel =
+      pct !== null
+        ? `-${formatMoney(-delta, trip.targetCurrency)}（${pct}%）`
+        : `-${formatMoney(-delta, trip.targetCurrency)}`;
+    deltaClass = "text-jade";
+  }
+
+  return (
+    <div className="rounded-2xl border border-[#e8dfd3]/80 bg-gradient-to-br from-[#fffbeb]/40 via-white to-shell/30 p-3 shadow-[var(--shadow-soft)]">
+      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+        <p className="text-[10px] font-bold uppercase tracking-wider text-ink-faint">同鐘點對比 · 截至 {clock}</p>
+        <span className="text-[9px] font-semibold text-ink-faint">依記帳時間</span>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <div className="rounded-xl border border-jade/15 bg-white/80 px-2.5 py-2">
+          <p className="text-[10px] font-semibold text-jade-deep">今日累計</p>
+          <p className="font-display text-xl font-black text-ink">{formatMoney(todayPartial, trip.targetCurrency)}</p>
+          <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-[#efe9e0]">
+            <div className="h-full rounded-full bg-jade transition-all duration-500" style={{ width: `${Math.max(todayBar, todayPartial > 0 ? 8 : 0)}%` }} />
+          </div>
+        </div>
+        <div className="rounded-xl border border-[#e8dfd3] bg-white/60 px-2.5 py-2">
+          <p className="text-[10px] font-semibold text-ink-faint">昨日同段</p>
+          <p className="font-display text-xl font-black text-ink-soft">{formatMoney(yesterdayPartial, trip.targetCurrency)}</p>
+          <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-[#efe9e0]">
+            <div className="h-full rounded-full bg-[#cbd5e1] transition-all duration-500" style={{ width: `${Math.max(yesterdayBar, yesterdayPartial > 0 ? 8 : 0)}%` }} />
+          </div>
+          {yesterdayFull > yesterdayPartial && (
+            <p className="mt-1 text-[9px] font-semibold text-ink-faint">
+              全日 {formatMoney(yesterdayFull, trip.targetCurrency)}
+            </p>
+          )}
+        </div>
+      </div>
+      <p className={`mt-2 text-center text-xs font-bold ${deltaClass}`}>{deltaLabel}</p>
+      <p className={`mt-1 text-center text-[11px] font-semibold leading-snug ${insightClass}`}>{insight}</p>
+    </div>
+  );
+}
+
 export function YesterdayQuickAddBar({ trip, expenses, entryDate, onSetEntryDate }) {
   const todayId = toDateId(new Date());
   const yesterdayId = shiftDateId(todayId, -1);
@@ -8245,6 +8361,27 @@ const EXPENSE_TIME_BUCKETS = [
 function expenseLogHour(entry) {
   if (entry?.createdAt) return new Date(entry.createdAt).getHours();
   return 12;
+}
+
+function expenseLogMsOnDate(entry, dateId) {
+  const t = expenseLogTimestamp(entry);
+  if (t != null) return t;
+  return new Date(`${dateId}T12:00:00`).getTime();
+}
+
+function sumSameClockWindow(expenses, dateId, elapsedMsFromMidnight) {
+  const midnight = new Date(`${dateId}T00:00:00`).getTime();
+  const cutoff = midnight + elapsedMsFromMidnight;
+  return expenses
+    .filter((e) => e.date === dateId)
+    .filter((e) => expenseLogMsOnDate(e, dateId) <= cutoff)
+    .reduce((s, e) => s + (Number(e.amount) || 0), 0);
+}
+
+function formatClockLabel(now = new Date()) {
+  const h = now.getHours();
+  const m = now.getMinutes();
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
 }
 
 function bucketForHour(hour) {

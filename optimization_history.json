@@ -1304,6 +1304,12 @@
       "title": "昨日 vs 旅程日均",
       "description": "將昨日使費對照旅程有記帳日嘅平均，晨間回顧一下昨日係Heavy day定慳費日，調整今日節奏更有數。",
       "cycle": true
+    },
+    {
+      "date": "2026-12-24",
+      "id": "today-same-clock-vs-yesterday",
+      "title": "今日 vs 昨日（同鐘點）",
+      "description": "對比而家時刻前今日累計使費同昨日同一鐘點前，午後出門都即知節奏快過定慢過昨日。"
     }
   ]
 }

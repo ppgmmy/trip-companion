@@ -632,4 +632,10 @@ export const EXPENSE_DAILY_BACKLOG = [
     description: "並排對比今日各分類佔比同旅程整體習慣，秒知今日係餐飲日、購物日定節奏異常。",
     pillar: "analysis",
   },
+  {
+    id: "today-same-clock-vs-yesterday",
+    title: "今日 vs 昨日（同鐘點）",
+    description: "對比而家時刻前今日累計使費同昨日同一鐘點前，午後出門都即知節奏快過定慢過昨日。",
+    pillar: "stickiness",
+  },
 ];
