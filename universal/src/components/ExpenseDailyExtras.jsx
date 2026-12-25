@@ -7293,6 +7293,113 @@ export function TodaySameClockVsYesterdayPanel({ trip, expenses }) {
   );
 }
 
+export function TodayElapsedBudgetPacePanel({ trip, todaySpent, dailyAllowance, budget }) {
+  const now = useMemo(() => new Date(), []);
+  const todayId = toDateId(now);
+
+  const stats = useMemo(() => {
+    if (budget <= 0 || dailyAllowance <= 0) return null;
+
+    const midnight = new Date(`${todayId}T00:00:00`).getTime();
+    const elapsedMs = Math.max(0, now.getTime() - midnight);
+    if (elapsedMs < 30 * 60 * 1000) return null;
+
+    const dayPct = Math.min(100, (elapsedMs / 86400000) * 100);
+    const spendPct = Math.min(150, (todaySpent / dailyAllowance) * 100);
+    const expectedByNow = dailyAllowance * (dayPct / 100);
+    const paceDelta = todaySpent - expectedByNow;
+    const ahead = paceDelta > dailyAllowance * 0.05;
+    const behind = paceDelta < -dailyAllowance * 0.05;
+
+    const remainingMs = Math.max(0, 86400000 - elapsedMs);
+    const restHours = remainingMs / 3600000;
+    const todayLeft = dailyAllowance - todaySpent;
+    const hourlyCap =
+      restHours >= 0.5 && todayLeft > 0 ? todayLeft / restHours : todayLeft > 0 ? todayLeft : null;
+
+    const clock = formatClockLabel(now);
+    let badge = "節奏吻合";
+    let badgeClass = "bg-jade-soft text-jade-deep";
+    let barClass = "bg-gradient-to-r from-jade to-[#34d399]";
+    let insight = `截至 ${clock}，使費進度同時間進度接近，節奏穩定`;
+    let insightClass = "text-ink-soft";
+
+    if (ahead) {
+      badge = "超前節奏";
+      badgeClass = "bg-coral/15 text-coral";
+      barClass = "bg-gradient-to-r from-[#f59e0b] to-coral";
+      insight =
+        hourlyCap !== null
+          ? `超前約 ${formatMoney(paceDelta, trip.targetCurrency)} · 餘下時間平均每小時唔好超 ${formatMoney(hourlyCap, trip.targetCurrency)}`
+          : `超前約 ${formatMoney(paceDelta, trip.targetCurrency)} · 今日要收油`;
+      insightClass = "text-coral";
+    } else if (behind) {
+      badge = "落後節奏";
+      badgeClass = "bg-[#dbeafe] text-[#1d4ed8]";
+      barClass = "bg-gradient-to-r from-[#60a5fa] to-jade";
+      insight =
+        todaySpent <= 0
+          ? `一日已過 ${Math.round(dayPct)}% · 今日仲未記帳，建議日額 ${formatMoney(dailyAllowance, trip.targetCurrency)}`
+          : `慳咗約 ${formatMoney(-paceDelta, trip.targetCurrency)} · 餘下仲有 ${formatMoney(todayLeft, trip.targetCurrency)} 彈性`;
+      insightClass = "text-jade-deep";
+    } else if (todaySpent <= 0) {
+      insight = `一日已過 ${Math.round(dayPct)}% · 仲未使費，按日額慢慢規劃`;
+    }
+
+    return {
+      clock,
+      dayPct,
+      spendPct: Math.min(100, spendPct),
+      spendPctRaw: spendPct,
+      expectedByNow,
+      paceDelta,
+      todayLeft,
+      hourlyCap,
+      badge,
+      badgeClass,
+      barClass,
+      insight,
+      insightClass,
+    };
+  }, [budget, dailyAllowance, now, todayId, todaySpent, trip.targetCurrency]);
+
+  if (!isFeatureEnabled("today-elapsed-budget-pace")) return null;
+  if (!stats) return null;
+
+  const { clock, dayPct, spendPct, spendPctRaw, expectedByNow, badge, badgeClass, barClass, insight, insightClass } = stats;
+
+  return (
+    <div className="rounded-2xl border border-[#e8dfd3]/80 bg-gradient-to-br from-sky-50/50 via-white to-shell/30 p-3 shadow-[var(--shadow-soft)]">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[10px] font-bold uppercase tracking-wider text-ink-faint">時間 vs 日額 · 截至 {clock}</p>
+        <span className={`rounded-full px-2 py-0.5 text-[9px] font-bold ${badgeClass}`}>{badge}</span>
+      </div>
+      <div className="flex items-baseline justify-between gap-2">
+        <p className="font-display text-xl font-black text-ink">{formatMoney(todaySpent, trip.targetCurrency)}</p>
+        <p className="text-xs font-semibold text-ink-faint">
+          建議線性 {formatMoney(expectedByNow, trip.targetCurrency)}
+        </p>
+      </div>
+      <div className="relative mt-2.5 h-3 overflow-hidden rounded-full bg-[#efe9e0]">
+        <div
+          className={`h-full rounded-full transition-all duration-700 ${barClass}`}
+          style={{ width: `${Math.max(spendPct, todaySpent > 0 ? 6 : 0)}%` }}
+        />
+        <div
+          className="absolute top-0 bottom-0 w-0.5 -translate-x-1/2 bg-ink/35"
+          style={{ left: `${Math.min(99, Math.max(1, dayPct))}%` }}
+          aria-hidden
+        />
+      </div>
+      <div className="mt-1.5 flex justify-between text-[9px] font-semibold text-ink-faint">
+        <span>時間 {Math.round(dayPct)}%</span>
+        <span>使費 {Math.round(spendPctRaw)}%</span>
+      </div>
+      <p className={`mt-2 text-[11px] font-semibold leading-snug ${insightClass}`}>{insight}</p>
+    </div>
+  );
+}
+
 export function YesterdayQuickAddBar({ trip, expenses, entryDate, onSetEntryDate }) {
   const todayId = toDateId(new Date());
   const yesterdayId = shiftDateId(todayId, -1);

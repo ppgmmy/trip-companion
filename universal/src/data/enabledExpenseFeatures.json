@@ -103,9 +103,10 @@
     "leader-category-seven-day-trend",
     "today-last-entry-recency",
     "today-category-mix-vs-trip",
-    "today-same-clock-vs-yesterday"
+    "today-same-clock-vs-yesterday",
+    "today-elapsed-budget-pace"
   ],
-  "updatedAt": "2026-12-24T17:10:59.905Z",
-  "lastFeatureId": "today-vs-trip-logged-avg",
-  "lastTitle": "今日 vs 旅程日均"
+  "updatedAt": "2026-12-25T02:15:00.000Z",
+  "lastFeatureId": "today-elapsed-budget-pace",
+  "lastTitle": "今日時間 vs 日額節奏"
 }

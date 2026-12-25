@@ -638,4 +638,10 @@ export const EXPENSE_DAILY_BACKLOG = [
     description: "對比而家時刻前今日累計使費同昨日同一鐘點前，午後出門都即知節奏快過定慢過昨日。",
     pillar: "stickiness",
   },
+  {
+    id: "today-elapsed-budget-pace",
+    title: "今日時間 vs 日額節奏",
+    description: "並排睇一日已過幾多同今日使費佔建議日額幾多，即時知係超前定落後線性節奏，仲剩幾多可以慢慢使。",
+    pillar: "convenience",
+  },
 ];
