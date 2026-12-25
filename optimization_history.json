@@ -1313,16 +1313,23 @@
     },
     {
       "date": "2026-12-25",
+      "id": "today-elapsed-budget-pace",
+      "title": "今日時間 vs 日額節奏",
+      "description": "並排睇一日已過幾多同今日使費佔建議日額幾多，即時知係超前定落後線性節奏，仲剩幾多可以慢慢使。"
+    },
+    {
+      "date": "2026-12-25",
       "id": "today-vs-trip-logged-avg",
       "title": "今日 vs 旅程日均",
       "description": "即時對比今日累計使費同旅程其他有記帳日平均（不含今日），出門途中隨時知今日系收定放、仲可以花幾多。",
       "cycle": true
     },
     {
-      "date": "2026-12-25",
-      "id": "today-elapsed-budget-pace",
-      "title": "今日時間 vs 日額節奏",
-      "description": "並排睇一日已過幾多同今日使費佔建議日額幾多，即時知係超前定落後線性節奏，仲剩幾多可以慢慢使。"
+      "date": "2026-12-26",
+      "id": "today-leader-category-daily-baseline",
+      "title": "今日主打分類 vs 該類日均",
+      "description": "對比今日最使錢分類同旅程其他日子該類日均（不含今日），秒知購物或餐飲係咪異常爆升。",
+      "cycle": true
     }
   ]
 }
