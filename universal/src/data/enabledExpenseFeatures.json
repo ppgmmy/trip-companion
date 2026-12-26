@@ -104,9 +104,10 @@
     "today-last-entry-recency",
     "today-category-mix-vs-trip",
     "today-same-clock-vs-yesterday",
-    "today-elapsed-budget-pace"
+    "today-elapsed-budget-pace",
+    "today-leader-category-vs-yesterday"
   ],
-  "updatedAt": "2026-12-25T17:11:51.703Z",
-  "lastFeatureId": "today-leader-category-daily-baseline",
-  "lastTitle": "今日主打分類 vs 該類日均"
+  "updatedAt": "2026-12-26T02:02:28.100Z",
+  "lastFeatureId": "today-leader-category-vs-yesterday",
+  "lastTitle": "今日主打分類 vs 昨日同類"
 }

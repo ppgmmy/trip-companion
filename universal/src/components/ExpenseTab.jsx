@@ -77,6 +77,7 @@ import {
   TodayCategoryMixVsTripPanel,
   TodaySameClockVsYesterdayPanel,
   TodayElapsedBudgetPacePanel,
+  TodayLeaderCategoryVsYesterdayPanel,
   EveningLoggingNudgePanel,
   MorningLoggingBriefPanel,
   RemainingBudgetCountdownPanel,
@@ -976,6 +977,13 @@ export default function ExpenseTab({
             />
 
             <TodayLeaderCategoryDailyBaselinePanel
+              trip={trip}
+              expenses={expenses}
+              filterCategory={filterCategory}
+              setFilterCategory={setFilterCategory}
+            />
+
+            <TodayLeaderCategoryVsYesterdayPanel
               trip={trip}
               expenses={expenses}
               filterCategory={filterCategory}

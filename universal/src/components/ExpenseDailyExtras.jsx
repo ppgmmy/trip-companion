@@ -7400,6 +7400,196 @@ export function TodayElapsedBudgetPacePanel({ trip, todaySpent, dailyAllowance, 
   );
 }
 
+export function TodayLeaderCategoryVsYesterdayPanel({
+  trip,
+  expenses,
+  filterCategory,
+  setFilterCategory,
+}) {
+  const todayId = toDateId(new Date());
+  const yesterdayId = shiftDateId(todayId, -1);
+
+  const stats = useMemo(() => {
+    const tripEnd = trip.endDate || todayId;
+    if (!trip.startDate || todayId < trip.startDate || todayId > tripEnd) return null;
+
+    function topCategoryForDate(dateId) {
+      const byCat = {};
+      expenses.forEach((e) => {
+        if (e.date !== dateId) return;
+        const amt = Number(e.amount) || 0;
+        if (amt <= 0 || !e.categoryId) return;
+        byCat[e.categoryId] = (byCat[e.categoryId] || 0) + amt;
+      });
+      const ranked = Object.entries(byCat)
+        .map(([id, value]) => {
+          const meta = EXPENSE_CATEGORIES.find((c) => c.id === id);
+          return { id, label: meta?.label || id, color: meta?.color || "#64748b", value };
+        })
+        .sort((a, b) => b.value - a.value);
+      return ranked[0] || null;
+    }
+
+    const leader = topCategoryForDate(todayId);
+    if (!leader) return null;
+
+    const yesterdaySame = expenses
+      .filter((e) => e.date === yesterdayId && e.categoryId === leader.id)
+      .reduce((s, e) => s + (Number(e.amount) || 0), 0);
+
+    const yesterdayLeader = topCategoryForDate(yesterdayId);
+    const todayTotal = sumByDate(expenses, todayId);
+    const leaderShare = todayTotal > 0 ? leader.value / todayTotal : 0;
+    const delta = leader.value - yesterdaySame;
+    const pct = yesterdaySame > 0 ? Math.round((delta / yesterdaySame) * 100) : null;
+
+    return {
+      leader,
+      yesterdaySame,
+      delta,
+      pct,
+      leaderShare,
+      sameLeaderAsYesterday: yesterdayLeader?.id === leader.id,
+      yesterdayHadLeader: Boolean(yesterdayLeader),
+    };
+  }, [expenses, todayId, trip, yesterdayId]);
+
+  if (!isFeatureEnabled("today-leader-category-vs-yesterday")) return null;
+  if (!stats) return null;
+
+  const { leader, yesterdaySame, delta, pct, leaderShare, sameLeaderAsYesterday, yesterdayHadLeader } = stats;
+  const dayPct = Math.round(leaderShare * 100);
+  const canFilter = isFeatureEnabled("category-filter") && typeof setFilterCategory === "function";
+  const isFiltered = filterCategory === leader.id;
+
+  const maxBar = Math.max(leader.value, yesterdaySame, 1);
+  const todayBar = Math.max(6, Math.round((leader.value / maxBar) * 100));
+  const yesterdayBar = Math.max(yesterdaySame > 0 ? 6 : 0, Math.round((yesterdaySame / maxBar) * 100));
+
+  let badge = "對比";
+  let badgeClass = "bg-shell text-ink-soft";
+  let insight = "";
+  let insightClass = "text-ink-soft";
+
+  if (yesterdaySame <= 0 && !yesterdayHadLeader) {
+    badge = "新起點";
+    badgeClass = "bg-jade-soft text-jade-deep";
+    insight = `旅程首日以「${leader.label}」為主 · 今日 ${formatMoney(leader.value, trip.targetCurrency)}`;
+  } else if (yesterdaySame <= 0) {
+    badge = "今日新集中";
+    badgeClass = "bg-[#dbeafe] text-[#1d4ed8]";
+    insight = `昨日未喺「${leader.label}」使費 · 今日開始集中`;
+  } else if (delta > 0 && pct !== null && pct >= 40) {
+    badge = pct > 0 ? `+${pct}%` : "升溫";
+    badgeClass = "bg-coral/10 text-coral";
+    insight = `同類比昨日多 ${formatMoney(delta, trip.targetCurrency)} · 留意連續偏重`;
+    insightClass = "text-coral";
+  } else if (delta > 0) {
+    badge = pct !== null && pct > 0 ? `+${pct}%` : "略高";
+    badgeClass = "bg-[#fff7ed] text-[#b45309]";
+    insight = `同類高過昨日 ${formatMoney(delta, trip.targetCurrency)}`;
+    insightClass = "text-[#b45309]";
+  } else if (delta < 0) {
+    badge = pct !== null ? `${pct}%` : "收油";
+    badgeClass = "bg-jade/15 text-jade-deep";
+    insight = `同類慳咗 ${formatMoney(-delta, trip.targetCurrency)} · 節奏健康`;
+    insightClass = "text-jade-deep";
+  } else {
+    badge = "持平";
+    badgeClass = "bg-jade-soft text-jade-deep";
+    insight = sameLeaderAsYesterday
+      ? `連續兩日主打「${leader.label}」· 金額同昨日一樣`
+      : `同類金額同昨日一樣 · 節奏穩定`;
+    insightClass = "text-jade";
+  }
+
+  if (sameLeaderAsYesterday && delta !== 0) {
+    insight = `昨日今日都係「${leader.label}」 · ${insight}`;
+  }
+
+  function onCardTap() {
+    if (!canFilter) return;
+    setFilterCategory(isFiltered ? "all" : leader.id);
+  }
+
+  const deltaLabel =
+    yesterdaySame <= 0
+      ? "昨日 —"
+      : delta === 0
+        ? "同昨日一樣"
+        : delta > 0
+          ? `+${formatMoney(delta, trip.targetCurrency)}`
+          : `-${formatMoney(-delta, trip.targetCurrency)}`;
+
+  return (
+    <div className="rounded-2xl border border-[#e8dfd3] bg-gradient-to-br from-white via-[#f5f3ff]/25 to-shell/40 px-3 py-2.5 shadow-[var(--shadow-soft)]">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[10px] font-bold uppercase tracking-wider text-ink-faint">今日主打分類 vs 昨日同類</p>
+        <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${badgeClass}`}>{badge}</span>
+      </div>
+      <button
+        type="button"
+        onClick={onCardTap}
+        disabled={!canFilter}
+        className={`mt-2 w-full rounded-xl px-1 py-0.5 text-left transition active:scale-[0.99] disabled:cursor-default ${
+          isFiltered ? "bg-jade/10 ring-1 ring-jade/35" : ""
+        }`}
+      >
+        <div className="flex items-start gap-3">
+          <div
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-base font-black text-white shadow-sm"
+            style={{ backgroundColor: leader.color }}
+            aria-hidden
+          >
+            {leader.label.slice(0, 1)}
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="font-display text-lg font-black text-ink">{leader.label}</p>
+            <p className="mt-0.5 text-sm font-semibold text-ink-soft">
+              今日 {formatMoney(leader.value, trip.targetCurrency)}
+              <span className="text-ink-faint"> · 佔 {dayPct}%</span>
+            </p>
+          </div>
+          <div className="shrink-0 text-right">
+            <p className="text-[10px] font-semibold text-ink-faint">昨日同類</p>
+            <p className="font-display text-lg font-black text-ink-soft">
+              {yesterdaySame > 0 ? formatMoney(yesterdaySame, trip.targetCurrency) : "—"}
+            </p>
+            {canFilter && (
+              <p className="text-[9px] font-semibold text-jade-deep">{isFiltered ? "已篩選" : "撳一下篩選"}</p>
+            )}
+          </div>
+        </div>
+      </button>
+      <div className="mt-2.5 space-y-1.5">
+        <div className="flex items-center gap-2">
+          <span className="w-10 shrink-0 text-[9px] font-semibold text-jade-deep">今日</span>
+          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#efe9e0]">
+            <div className="h-full rounded-full" style={{ width: `${todayBar}%`, backgroundColor: leader.color }} />
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="w-10 shrink-0 text-[9px] font-semibold text-ink-faint">昨日</span>
+          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#efe9e0]">
+            <div
+              className="h-full rounded-full bg-ink-faint/45"
+              style={{ width: `${yesterdayBar}%` }}
+            />
+          </div>
+        </div>
+        <p
+          className={`text-center text-[10px] font-bold ${
+            delta > 0 ? "text-coral" : delta < 0 ? "text-jade-deep" : "text-ink-faint"
+          }`}
+        >
+          {deltaLabel}
+        </p>
+      </div>
+      <p className={`mt-1.5 text-[11px] font-semibold leading-snug ${insightClass}`}>{insight}</p>
+    </div>
+  );
+}
+
 export function YesterdayQuickAddBar({ trip, expenses, entryDate, onSetEntryDate }) {
   const todayId = toDateId(new Date());
   const yesterdayId = shiftDateId(todayId, -1);

@@ -644,4 +644,10 @@ export const EXPENSE_DAILY_BACKLOG = [
     description: "並排睇一日已過幾多同今日使費佔建議日額幾多，即時知係超前定落後線性節奏，仲剩幾多可以慢慢使。",
     pillar: "convenience",
   },
+  {
+    id: "today-leader-category-vs-yesterday",
+    title: "今日主打分類 vs 昨日同類",
+    description: "跟住今日最使錢分類，對比昨日同一類花費，秒知餐飲或購物係咪連續兩日升溫。",
+    pillar: "analysis",
+  },
 ];
