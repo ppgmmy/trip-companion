@@ -1330,6 +1330,13 @@
       "title": "今日主打分類 vs 該類日均",
       "description": "對比今日最使錢分類同旅程其他日子該類日均（不含今日），秒知購物或餐飲係咪異常爆升。",
       "cycle": true
+    },
+    {
+      "date": "1970-01-01",
+      "id": "today-leader-category-vs-yesterday",
+      "title": "今日主打分類 vs 昨日同類",
+      "description": "跟住今日最使錢分類，對比昨日同一類花費，秒知餐飲或購物係咪連續兩日升溫。",
+      "backfill": true
     }
   ]
 }
