@@ -44,6 +44,12 @@
     },
     {
       "date": "1970-01-01",
+      "id": "today-leader-category-vs-yesterday",
+      "title": "今日主打分類 vs 昨日同類",
+      "description": "跟住今日最使錢分類，對比昨日同一類花費，秒知餐飲或購物係咪連續兩日升溫。"
+    },
+    {
+      "date": "1970-01-01",
       "id": "today-pace-projection",
       "title": "今日節奏延續預估",
       "description": "假設餘下旅程每日都跟今日使費，預估總支出同距離預算仲有几遠，購物前心里有底。"
@@ -1332,11 +1338,11 @@
       "cycle": true
     },
     {
-      "date": "1970-01-01",
-      "id": "today-leader-category-vs-yesterday",
-      "title": "今日主打分類 vs 昨日同類",
-      "description": "跟住今日最使錢分類，對比昨日同一類花費，秒知餐飲或購物係咪連續兩日升溫。",
-      "backfill": true
+      "date": "2026-12-27",
+      "id": "leader-category-seven-day-trend",
+      "title": "主打分類 7 日走勢",
+      "description": "跟住今日最使錢分類，用可點選嘅 7 日迷你走勢圖睇近一週該類升跌，一撳即可篩選明細。",
+      "cycle": true
     }
   ]
 }
