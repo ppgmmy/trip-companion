@@ -46,6 +46,23 @@ function sumByDate(expenses, dateId, field = "amount") {
     .reduce((s, e) => s + (Number(e[field]) || 0), 0);
 }
 
+function topSpendCategoryForDate(expenses, dateId) {
+  const byCat = {};
+  expenses.forEach((e) => {
+    if (e.date !== dateId) return;
+    const amt = Number(e.amount) || 0;
+    if (amt <= 0 || !e.categoryId) return;
+    byCat[e.categoryId] = (byCat[e.categoryId] || 0) + amt;
+  });
+  const ranked = Object.entries(byCat)
+    .map(([id, value]) => {
+      const meta = EXPENSE_CATEGORIES.find((c) => c.id === id);
+      return { id, label: meta?.label || id, color: meta?.color || "#64748b", value };
+    })
+    .sort((a, b) => b.value - a.value);
+  return ranked[0] || null;
+}
+
 function loggingStreak(expenses) {
   if (!expenses.length) return 0;
   const dates = new Set(expenses.map((e) => e.date).filter(Boolean));
@@ -7586,6 +7603,133 @@ export function TodayLeaderCategoryVsYesterdayPanel({
         </p>
       </div>
       <p className={`mt-1.5 text-[11px] font-semibold leading-snug ${insightClass}`}>{insight}</p>
+    </div>
+  );
+}
+
+export function LeaderCategoryDayStreakPanel({
+  trip,
+  expenses,
+  filterCategory,
+  setFilterCategory,
+}) {
+  const todayId = toDateId(new Date());
+
+  const stats = useMemo(() => {
+    const tripEnd = trip.endDate || todayId;
+    if (!trip.startDate || todayId < trip.startDate || todayId > tripEnd) return null;
+
+    const leader = topSpendCategoryForDate(expenses, todayId);
+    if (!leader) return null;
+
+    const streakDays = [];
+    let cursor = todayId;
+    let streak = 0;
+    let streakTotal = 0;
+
+    while (cursor >= trip.startDate) {
+      const top = topSpendCategoryForDate(expenses, cursor);
+      if (!top || top.id !== leader.id) break;
+      streak += 1;
+      streakTotal += top.value;
+      streakDays.push({ dateId: cursor, spent: top.value });
+      if (cursor === trip.startDate) break;
+      cursor = shiftDateId(cursor, -1);
+    }
+
+    if (streak < 2) return null;
+
+    streakDays.reverse();
+    const windowDays = streakDays.slice(-7);
+    const maxSpent = Math.max(...windowDays.map((d) => d.spent), 1);
+
+    return { leader, streak, streakTotal, windowDays, maxSpent };
+  }, [expenses, todayId, trip]);
+
+  if (!isFeatureEnabled("leader-category-day-streak")) return null;
+  if (!stats) return null;
+
+  const { leader, streak, streakTotal, windowDays, maxSpent } = stats;
+  const canFilter = isFeatureEnabled("category-filter") && typeof setFilterCategory === "function";
+  const isFiltered = filterCategory === leader.id;
+
+  let badge = `${streak} 日`;
+  let badgeClass = "bg-[#ede9fe] text-[#5b21b6]";
+  let insight = `連續 ${streak} 日「${leader.label}」都係最高使費類別`;
+  let insightClass = "text-ink-soft";
+
+  if (streak >= 5) {
+    badge = `🔥 ${streak} 日`;
+    badgeClass = "bg-coral/10 text-coral";
+    insight = `長達 ${streak} 日偏重「${leader.label}」· 建議今晚睇一睇剩餘預算`;
+    insightClass = "text-coral";
+  } else if (streak >= 3) {
+    badge = `${streak} 日連續`;
+    badgeClass = "bg-[#fff7ed] text-[#b45309]";
+    insight = `近 ${streak} 日節奏都圍繞「${leader.label}」· 累計 ${formatMoney(streakTotal, trip.targetCurrency)}`;
+    insightClass = "text-[#b45309]";
+  } else {
+    insight = `連續兩日主打「${leader.label}」· 累計 ${formatMoney(streakTotal, trip.targetCurrency)}`;
+  }
+
+  function onCardTap() {
+    if (!canFilter) return;
+    setFilterCategory(isFiltered ? "all" : leader.id);
+  }
+
+  return (
+    <div className="rounded-2xl border border-[#e8dfd3] bg-gradient-to-br from-white via-[#faf5ff]/40 to-shell/35 px-3 py-2.5 shadow-[var(--shadow-soft)]">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[10px] font-bold uppercase tracking-wider text-ink-faint">連續主打分類日</p>
+        <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${badgeClass}`}>{badge}</span>
+      </div>
+      <button
+        type="button"
+        onClick={onCardTap}
+        disabled={!canFilter}
+        className={`mt-2 flex w-full items-center gap-3 rounded-xl px-1 py-0.5 text-left transition active:scale-[0.99] disabled:cursor-default ${
+          isFiltered ? "bg-jade/10 ring-1 ring-jade/35" : ""
+        }`}
+      >
+        <div
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-base font-black text-white shadow-sm"
+          style={{ backgroundColor: leader.color }}
+          aria-hidden
+        >
+          {leader.label.slice(0, 1)}
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="font-display text-lg font-black text-ink">{leader.label}</p>
+          <p className="mt-0.5 text-sm font-semibold text-ink-soft">
+            今日 {formatMoney(leader.value, trip.targetCurrency)}
+          </p>
+        </div>
+        {canFilter && (
+          <p className="shrink-0 text-[9px] font-semibold text-jade-deep">{isFiltered ? "已篩選" : "撳一下篩選"}</p>
+        )}
+      </button>
+      <div className="mt-3 flex items-end justify-between gap-1">
+        {windowDays.map((day) => {
+          const h = Math.max(4, Math.round((day.spent / maxSpent) * 100));
+          const isToday = day.dateId === todayId;
+          const [, m, d] = day.dateId.split("-");
+          return (
+            <div key={day.dateId} className="flex min-w-0 flex-1 flex-col items-center gap-0.5">
+              <div className="flex h-10 w-full items-end justify-center">
+                <div
+                  className={`w-full max-w-[1.25rem] rounded-t-md ${isToday ? "opacity-100" : "opacity-70"}`}
+                  style={{ height: `${h}%`, backgroundColor: leader.color }}
+                  title={formatMoney(day.spent, trip.targetCurrency)}
+                />
+              </div>
+              <span className="text-[8px] font-bold text-ink-faint">
+                {isToday ? "今" : `${Number(m)}/${Number(d)}`}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+      <p className={`mt-2 text-[11px] font-semibold leading-snug ${insightClass}`}>{insight}</p>
     </div>
   );
 }

@@ -650,4 +650,10 @@ export const EXPENSE_DAILY_BACKLOG = [
     description: "跟住今日最使錢分類，對比昨日同一類花費，秒知餐飲或購物係咪連續兩日升溫。",
     pillar: "analysis",
   },
+  {
+    id: "leader-category-day-streak",
+    title: "連續主打分類日",
+    description: "由今日往回數連續幾日都係同一分類最高使費，附迷你日曆條同累計金額，一眼知購物週或餐飲密集期。",
+    pillar: "stickiness",
+  },
 ];

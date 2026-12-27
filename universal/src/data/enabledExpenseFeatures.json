@@ -105,9 +105,10 @@
     "today-category-mix-vs-trip",
     "today-same-clock-vs-yesterday",
     "today-elapsed-budget-pace",
-    "today-leader-category-vs-yesterday"
+    "today-leader-category-vs-yesterday",
+    "leader-category-day-streak"
   ],
-  "updatedAt": "2026-12-26T16:14:38.209Z",
-  "lastFeatureId": "leader-category-seven-day-trend",
-  "lastTitle": "主打分類 7 日走勢"
+  "updatedAt": "2026-12-27T02:10:00.000Z",
+  "lastFeatureId": "leader-category-day-streak",
+  "lastTitle": "連續主打分類日"
 }
