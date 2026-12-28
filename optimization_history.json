@@ -1362,6 +1362,13 @@
       "id": "today-leader-runner-up-gap",
       "title": "今日主打 vs 亞軍",
       "description": "並排顯示今日第一、二使費分類同差距；差距細時提示就快換咗主打，撳任一分類即可篩選明細。"
+    },
+    {
+      "date": "2026-12-29",
+      "id": "today-category-mix-vs-trip",
+      "title": "今日分類結構 vs 旅程",
+      "description": "並排對比今日各分類佔比同旅程整體習慣，秒知今日係餐飲日、購物日定節奏異常。",
+      "cycle": true
     }
   ]
 }
