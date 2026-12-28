@@ -106,9 +106,10 @@
     "today-same-clock-vs-yesterday",
     "today-elapsed-budget-pace",
     "today-leader-category-vs-yesterday",
-    "leader-category-day-streak"
+    "leader-category-day-streak",
+    "today-leader-runner-up-gap"
   ],
-  "updatedAt": "2026-12-27T16:54:07.566Z",
-  "lastFeatureId": "today-last-entry-recency",
-  "lastTitle": "上次記帳多久前"
+  "updatedAt": "2026-12-28T02:10:00.000Z",
+  "lastFeatureId": "today-leader-runner-up-gap",
+  "lastTitle": "今日主打 vs 亞軍"
 }

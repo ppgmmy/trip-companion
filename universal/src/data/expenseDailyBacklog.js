@@ -656,4 +656,10 @@ export const EXPENSE_DAILY_BACKLOG = [
     description: "由今日往回數連續幾日都係同一分類最高使費，附迷你日曆條同累計金額，一眼知購物週或餐飲密集期。",
     pillar: "stickiness",
   },
+  {
+    id: "today-leader-runner-up-gap",
+    title: "今日主打 vs 亞軍",
+    description: "並排顯示今日第一、二使費分類同差距；差距細時提示就快換咗主打，撳任一分類即可篩選明細。",
+    pillar: "convenience",
+  },
 ];

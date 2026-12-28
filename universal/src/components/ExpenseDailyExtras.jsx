@@ -63,6 +63,23 @@ function topSpendCategoryForDate(expenses, dateId) {
   return ranked[0] || null;
 }
 
+function topTwoSpendCategoriesForDate(expenses, dateId) {
+  const byCat = {};
+  expenses.forEach((e) => {
+    if (e.date !== dateId) return;
+    const amt = Number(e.amount) || 0;
+    if (amt <= 0 || !e.categoryId) return;
+    byCat[e.categoryId] = (byCat[e.categoryId] || 0) + amt;
+  });
+  return Object.entries(byCat)
+    .map(([id, value]) => {
+      const meta = EXPENSE_CATEGORIES.find((c) => c.id === id);
+      return { id, label: meta?.label || id, color: meta?.color || "#64748b", value };
+    })
+    .sort((a, b) => b.value - a.value)
+    .slice(0, 2);
+}
+
 function loggingStreak(expenses) {
   if (!expenses.length) return 0;
   const dates = new Set(expenses.map((e) => e.date).filter(Boolean));
@@ -7730,6 +7747,119 @@ export function LeaderCategoryDayStreakPanel({
         })}
       </div>
       <p className={`mt-2 text-[11px] font-semibold leading-snug ${insightClass}`}>{insight}</p>
+    </div>
+  );
+}
+
+export function TodayLeaderRunnerUpGapPanel({
+  trip,
+  expenses,
+  filterCategory,
+  setFilterCategory,
+}) {
+  const todayId = toDateId(new Date());
+
+  const stats = useMemo(() => {
+    const tripEnd = trip.endDate || todayId;
+    if (!trip.startDate || todayId < trip.startDate || todayId > tripEnd) return null;
+
+    const topTwo = topTwoSpendCategoriesForDate(expenses, todayId);
+    if (topTwo.length < 2) return null;
+
+    const [leader, runnerUp] = topTwo;
+    const todayTotal = sumByDate(expenses, todayId);
+    const gap = leader.value - runnerUp.value;
+    const gapPctOfLeader = leader.value > 0 ? Math.round((gap / leader.value) * 100) : 0;
+    const leaderShare = todayTotal > 0 ? Math.round((leader.value / todayTotal) * 100) : 0;
+    const runnerShare = todayTotal > 0 ? Math.round((runnerUp.value / todayTotal) * 100) : 0;
+    const maxVal = Math.max(leader.value, runnerUp.value, 1);
+
+    return { leader, runnerUp, gap, gapPctOfLeader, leaderShare, runnerShare, todayTotal, maxVal };
+  }, [expenses, todayId, trip]);
+
+  if (!isFeatureEnabled("today-leader-runner-up-gap")) return null;
+  if (!stats) return null;
+
+  const { leader, runnerUp, gap, gapPctOfLeader, leaderShare, runnerShare, todayTotal, maxVal } = stats;
+  const canFilter = isFeatureEnabled("category-filter") && typeof setFilterCategory === "function";
+  const tightRace = gapPctOfLeader <= 18 || (todayTotal > 0 && gap / todayTotal <= 0.08);
+
+  let badge = `差 ${formatMoney(gap, trip.targetCurrency)}`;
+  let badgeClass = "bg-shell text-ink-soft";
+  let insight = `「${runnerUp.label}」再使 ${formatMoney(gap, trip.targetCurrency)} 就會追上主打`;
+  let insightClass = "text-ink-soft";
+
+  if (tightRace) {
+    badge = "箍頸戰";
+    badgeClass = "bg-[#fff7ed] text-[#b45309]";
+    insight = `亞軍只差 ${gapPctOfLeader}% · 下一筆大額可能換咗今日主打分類`;
+    insightClass = "text-[#b45309]";
+  } else if (gapPctOfLeader >= 50) {
+    badge = "差距明顯";
+    badgeClass = "bg-jade/15 text-jade-deep";
+    insight = `今日消費集中喺「${leader.label}」· 亞軍落後 ${gapPctOfLeader}%`;
+    insightClass = "text-jade-deep";
+  }
+
+  function onPickCategory(categoryId) {
+    if (!canFilter) return;
+    setFilterCategory(filterCategory === categoryId ? "all" : categoryId);
+  }
+
+  function rowButton(cat, rankLabel, amountShare) {
+    const isFiltered = filterCategory === cat.id;
+    const barW = Math.max(8, Math.round((cat.value / maxVal) * 100));
+    return (
+      <button
+        type="button"
+        key={cat.id}
+        onClick={() => onPickCategory(cat.id)}
+        disabled={!canFilter}
+        className={`flex w-full items-center gap-2 rounded-xl px-2 py-2 text-left transition active:scale-[0.99] disabled:cursor-default ${
+          isFiltered ? "bg-jade/10 ring-1 ring-jade/35" : "bg-white/60"
+        }`}
+      >
+        <span className="w-6 shrink-0 text-[9px] font-bold text-ink-faint">{rankLabel}</span>
+        <span
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-xs font-black text-white"
+          style={{ backgroundColor: cat.color }}
+          aria-hidden
+        >
+          {cat.label.slice(0, 1)}
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-baseline justify-between gap-2">
+            <p className="truncate text-sm font-bold text-ink">{cat.label}</p>
+            <p className="shrink-0 text-sm font-black text-ink">{formatMoney(cat.value, trip.targetCurrency)}</p>
+          </div>
+          <div className="mt-1 flex items-center gap-2">
+            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#efe9e0]">
+              <div
+                className="h-full rounded-full"
+                style={{ width: `${barW}%`, backgroundColor: cat.color }}
+              />
+            </div>
+            <span className="w-8 shrink-0 text-right text-[9px] font-semibold text-ink-faint">{amountShare}%</span>
+          </div>
+        </div>
+      </button>
+    );
+  }
+
+  return (
+    <div className="rounded-2xl border border-[#e8dfd3] bg-gradient-to-br from-white via-[#fffbeb]/35 to-shell/30 px-3 py-2.5 shadow-[var(--shadow-soft)]">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[10px] font-bold uppercase tracking-wider text-ink-faint">今日主打 vs 亞軍</p>
+        <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${badgeClass}`}>{badge}</span>
+      </div>
+      <div className="mt-2 space-y-1.5">
+        {rowButton(leader, "主打", leaderShare)}
+        {rowButton(runnerUp, "亞軍", runnerShare)}
+      </div>
+      <p className={`mt-2 text-[11px] font-semibold leading-snug ${insightClass}`}>{insight}</p>
+      {canFilter && (
+        <p className="mt-1 text-center text-[10px] font-semibold text-jade">撳分類列篩選該類今日支出</p>
+      )}
     </div>
   );
 }
