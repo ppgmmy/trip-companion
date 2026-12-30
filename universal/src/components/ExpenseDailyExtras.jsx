@@ -63,7 +63,7 @@ function topSpendCategoryForDate(expenses, dateId) {
   return ranked[0] || null;
 }
 
-function topTwoSpendCategoriesForDate(expenses, dateId) {
+function rankedSpendCategoriesForDate(expenses, dateId, limit) {
   const byCat = {};
   expenses.forEach((e) => {
     if (e.date !== dateId) return;
@@ -71,13 +71,17 @@ function topTwoSpendCategoriesForDate(expenses, dateId) {
     if (amt <= 0 || !e.categoryId) return;
     byCat[e.categoryId] = (byCat[e.categoryId] || 0) + amt;
   });
-  return Object.entries(byCat)
+  const ranked = Object.entries(byCat)
     .map(([id, value]) => {
       const meta = EXPENSE_CATEGORIES.find((c) => c.id === id);
       return { id, label: meta?.label || id, color: meta?.color || "#64748b", value };
     })
-    .sort((a, b) => b.value - a.value)
-    .slice(0, 2);
+    .sort((a, b) => b.value - a.value);
+  return typeof limit === "number" ? ranked.slice(0, limit) : ranked;
+}
+
+function topTwoSpendCategoriesForDate(expenses, dateId) {
+  return rankedSpendCategoriesForDate(expenses, dateId, 2);
 }
 
 function loggingStreak(expenses) {
@@ -7859,6 +7863,127 @@ export function TodayLeaderRunnerUpGapPanel({
       <p className={`mt-2 text-[11px] font-semibold leading-snug ${insightClass}`}>{insight}</p>
       {canFilter && (
         <p className="mt-1 text-center text-[10px] font-semibold text-jade">撳分類列篩選該類今日支出</p>
+      )}
+    </div>
+  );
+}
+
+export function TodayTopThreePodiumPanel({
+  trip,
+  expenses,
+  filterCategory,
+  setFilterCategory,
+}) {
+  const todayId = toDateId(new Date());
+
+  const stats = useMemo(() => {
+    const tripEnd = trip.endDate || todayId;
+    if (!trip.startDate || todayId < trip.startDate || todayId > tripEnd) return null;
+
+    const topThree = rankedSpendCategoriesForDate(expenses, todayId, 3);
+    if (topThree.length < 3) return null;
+
+    const todayTotal = sumByDate(expenses, todayId);
+    const topThreeSum = topThree.reduce((s, c) => s + c.value, 0);
+    const topThreeShare = todayTotal > 0 ? Math.round((topThreeSum / todayTotal) * 100) : 0;
+    const othersSum = Math.max(0, todayTotal - topThreeSum);
+    const maxVal = Math.max(...topThree.map((c) => c.value), 1);
+
+    const withShare = topThree.map((c) => ({
+      ...c,
+      share: todayTotal > 0 ? Math.round((c.value / todayTotal) * 100) : 0,
+    }));
+
+    return {
+      first: withShare[0],
+      second: withShare[1],
+      third: withShare[2],
+      todayTotal,
+      topThreeShare,
+      othersSum,
+      maxVal,
+    };
+  }, [expenses, todayId, trip]);
+
+  if (!isFeatureEnabled("today-top-three-podium")) return null;
+  if (!stats) return null;
+
+  const { first, second, third, todayTotal, topThreeShare, othersSum, maxVal } = stats;
+  const canFilter = isFeatureEnabled("category-filter") && typeof setFilterCategory === "function";
+
+  let badge = `前三佔 ${topThreeShare}%`;
+  let badgeClass = "bg-shell text-ink-soft";
+  let insight = `今日消費分散喺「${first.label}」「${second.label}」「${third.label}」`;
+  let insightClass = "text-ink-soft";
+
+  if (topThreeShare >= 92) {
+    badge = "高度集中";
+    badgeClass = "bg-[#fff7ed] text-[#b45309]";
+    insight = `三甲幾乎包晒今日使費 · 其他分類只得 ${formatMoney(othersSum, trip.targetCurrency)}`;
+    insightClass = "text-[#b45309]";
+  } else if (topThreeShare >= 75) {
+    badge = "重心明確";
+    badgeClass = "bg-jade/15 text-jade-deep";
+    insight = `頭三類合共 ${topThreeShare}% · 今日節奏好清楚`;
+    insightClass = "text-jade-deep";
+  } else if (othersSum > 0) {
+    insight = `三甲 ${topThreeShare}% · 其餘分類仲有 ${formatMoney(othersSum, trip.targetCurrency)}`;
+  }
+
+  function onPickCategory(categoryId) {
+    if (!canFilter) return;
+    setFilterCategory(filterCategory === categoryId ? "all" : categoryId);
+  }
+
+  function podiumSlot(cat, rankLabel, medal, pedestalClass, minBarPx) {
+    const isFiltered = filterCategory === cat.id;
+    const barH = Math.max(minBarPx, Math.round((cat.value / maxVal) * 56));
+    return (
+      <button
+        type="button"
+        onClick={() => onPickCategory(cat.id)}
+        disabled={!canFilter}
+        className={`flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl px-1 py-2 transition active:scale-[0.98] disabled:cursor-default ${
+          isFiltered ? "bg-jade/10 ring-1 ring-jade/35" : "bg-white/50"
+        }`}
+      >
+        <span className="text-base leading-none" aria-hidden>
+          {medal}
+        </span>
+        <span className="text-[8px] font-bold uppercase tracking-wide text-ink-faint">{rankLabel}</span>
+        <div className={`flex w-full flex-col items-center justify-end rounded-t-lg px-0.5 pt-1 ${pedestalClass}`}>
+          <div
+            className="w-full max-w-[2.5rem] rounded-t-md opacity-95"
+            style={{ height: `${barH}px`, backgroundColor: cat.color }}
+            title={formatMoney(cat.value, trip.targetCurrency)}
+          />
+        </div>
+        <p className="w-full truncate text-center text-[10px] font-bold text-ink">{cat.label}</p>
+        <p className="text-[10px] font-black text-ink">{formatMoney(cat.value, trip.targetCurrency)}</p>
+        <p className="text-[9px] font-semibold text-ink-faint">{cat.share}%</p>
+      </button>
+    );
+  }
+
+  return (
+    <div className="rounded-2xl border border-[#e8dfd3] bg-gradient-to-br from-white via-[#f0fdf4]/30 to-shell/30 px-3 py-2.5 shadow-[var(--shadow-soft)]">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[10px] font-bold uppercase tracking-wider text-ink-faint">今日分類三甲</p>
+        <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${badgeClass}`}>{badge}</span>
+      </div>
+      <div className="mt-2 flex items-end justify-center gap-1.5">
+        {podiumSlot(second, "亞軍", "🥈", "h-[3.25rem] justify-end bg-[#f1f5f9]/80", 18)}
+        {podiumSlot(first, "冠軍", "🥇", "h-[4.25rem] justify-end bg-[#fef9c3]/50", 28)}
+        {podiumSlot(third, "季軍", "🥉", "h-[2.75rem] justify-end bg-[#ffedd5]/60", 14)}
+      </div>
+      {todayTotal > 0 && (
+        <p className="mt-2 text-center text-[10px] font-semibold text-ink-faint">
+          今日合計 {formatMoney(todayTotal, trip.targetCurrency)}
+        </p>
+      )}
+      <p className={`mt-1.5 text-[11px] font-semibold leading-snug ${insightClass}`}>{insight}</p>
+      {canFilter && (
+        <p className="mt-1 text-center text-[10px] font-semibold text-jade">撳頒獎台分類篩選今日明細</p>
       )}
     </div>
   );

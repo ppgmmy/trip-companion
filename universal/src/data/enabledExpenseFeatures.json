@@ -107,9 +107,10 @@
     "today-elapsed-budget-pace",
     "today-leader-category-vs-yesterday",
     "leader-category-day-streak",
-    "today-leader-runner-up-gap"
+    "today-leader-runner-up-gap",
+    "today-top-three-podium"
   ],
-  "updatedAt": "2026-12-29T17:52:58.389Z",
-  "lastFeatureId": "today-same-clock-vs-yesterday",
-  "lastTitle": "今日 vs 昨日（同鐘點）"
+  "updatedAt": "2026-12-30T02:15:00.000Z",
+  "lastFeatureId": "today-top-three-podium",
+  "lastTitle": "今日分類三甲頒獎台"
 }

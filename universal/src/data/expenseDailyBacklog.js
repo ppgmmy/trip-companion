@@ -662,4 +662,10 @@ export const EXPENSE_DAILY_BACKLOG = [
     description: "並排顯示今日第一、二使費分類同差距；差距細時提示就快換咗主打，撳任一分類即可篩選明細。",
     pillar: "convenience",
   },
+  {
+    id: "today-top-three-podium",
+    title: "今日分類三甲頒獎台",
+    description: "以頒獎台視覺並列今日頭三名使費分類，附佔比與前三合計集中度，撳一下即可篩選該類明細。",
+    pillar: "analysis",
+  },
 ];
