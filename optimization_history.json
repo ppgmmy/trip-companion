@@ -1382,6 +1382,13 @@
       "id": "today-top-three-podium",
       "title": "今日分類三甲頒獎台",
       "description": "以頒獎台視覺並列今日頭三名使費分類，附佔比與前三合計集中度，撳一下即可篩選該類明細。"
+    },
+    {
+      "date": "2026-12-31",
+      "id": "today-elapsed-budget-pace",
+      "title": "今日時間 vs 日額節奏",
+      "description": "並排睇一日已過幾多同今日使費佔建議日額幾多，即時知係超前定落後線性節奏，仲剩幾多可以慢慢使。",
+      "cycle": true
     }
   ]
 }
