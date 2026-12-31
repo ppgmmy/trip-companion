@@ -84,6 +84,31 @@ function topTwoSpendCategoriesForDate(expenses, dateId) {
   return rankedSpendCategoriesForDate(expenses, dateId, 2);
 }
 
+function distinctSpendCategoryCountForDate(expenses, dateId) {
+  const ids = new Set();
+  expenses.forEach((e) => {
+    if (e.date !== dateId) return;
+    const amt = Number(e.amount) || 0;
+    if (amt <= 0 || !e.categoryId) return;
+    ids.add(e.categoryId);
+  });
+  return ids.size;
+}
+
+function maxDistinctCategoryCountBeforeDate(expenses, trip, beforeDateId) {
+  if (!trip.startDate || beforeDateId <= trip.startDate) return { max: 0, dateId: null };
+  let max = 0;
+  let bestDate = null;
+  for (let cursor = trip.startDate; cursor < beforeDateId; cursor = shiftDateId(cursor, 1)) {
+    const n = distinctSpendCategoryCountForDate(expenses, cursor);
+    if (n > max) {
+      max = n;
+      bestDate = cursor;
+    }
+  }
+  return { max, dateId: bestDate };
+}
+
 function loggingStreak(expenses) {
   if (!expenses.length) return 0;
   const dates = new Set(expenses.map((e) => e.date).filter(Boolean));
@@ -7984,6 +8009,149 @@ export function TodayTopThreePodiumPanel({
       <p className={`mt-1.5 text-[11px] font-semibold leading-snug ${insightClass}`}>{insight}</p>
       {canFilter && (
         <p className="mt-1 text-center text-[10px] font-semibold text-jade">撳頒獎台分類篩選今日明細</p>
+      )}
+    </div>
+  );
+}
+
+export function TodayCategoryBreadthRecordPanel({
+  trip,
+  expenses,
+  filterCategory,
+  setFilterCategory,
+}) {
+  const todayId = toDateId(new Date());
+
+  const stats = useMemo(() => {
+    const tripEnd = trip.endDate || todayId;
+    if (!trip.startDate || todayId < trip.startDate || todayId > tripEnd) return null;
+
+    const todayCount = distinctSpendCategoryCountForDate(expenses, todayId);
+    if (todayCount < 1) return null;
+
+    const { max: priorMax, dateId: priorDate } = maxDistinctCategoryCountBeforeDate(
+      expenses,
+      trip,
+      todayId,
+    );
+
+    let loggedPriorSum = 0;
+    let loggedPriorDays = 0;
+    for (let cursor = trip.startDate; cursor < todayId; cursor = shiftDateId(cursor, 1)) {
+      const n = distinctSpendCategoryCountForDate(expenses, cursor);
+      if (n <= 0) continue;
+      loggedPriorSum += n;
+      loggedPriorDays += 1;
+    }
+    const tripAvg = loggedPriorDays > 0 ? Math.round((loggedPriorSum / loggedPriorDays) * 10) / 10 : null;
+
+    const ranked = rankedSpendCategoriesForDate(expenses, todayId);
+    const isNewRecord = todayCount > priorMax;
+    const tiedRecord = priorMax > 0 && todayCount === priorMax;
+
+    return {
+      todayCount,
+      priorMax,
+      priorDate,
+      tripAvg,
+      ranked,
+      isNewRecord,
+      tiedRecord,
+      toGo: priorMax > 0 && todayCount < priorMax ? priorMax - todayCount : 0,
+    };
+  }, [expenses, todayId, trip]);
+
+  if (!isFeatureEnabled("today-category-breadth-record")) return null;
+  if (!stats) return null;
+
+  const { todayCount, priorMax, priorDate, tripAvg, ranked, isNewRecord, tiedRecord, toGo } = stats;
+  const canFilter = isFeatureEnabled("category-filter") && typeof setFilterCategory === "function";
+
+  let badge = `${todayCount} 類`;
+  let badgeClass = "bg-shell text-ink-soft";
+  let insight = `今日橫跨 ${todayCount} 個分類`;
+  let insightClass = "text-ink-soft";
+
+  if (isNewRecord && priorMax > 0) {
+    badge = "🏆 新紀錄";
+    badgeClass = "bg-[#fef9c3] text-[#a16207]";
+    insight = `打破旅程單日紀錄（之前 ${priorMax} 類 · ${priorDate ? formatShortDate(priorDate) : "—"}）`;
+    insightClass = "text-[#a16207]";
+  } else if (isNewRecord && priorMax === 0 && todayCount >= 2) {
+    badge = "起點";
+    badgeClass = "bg-jade/15 text-jade-deep";
+    insight = `旅程第一個有多類使費嘅記帳日 · 共 ${todayCount} 類`;
+    insightClass = "text-jade-deep";
+  } else if (tiedRecord) {
+    badge = "平紀錄";
+    badgeClass = "bg-jade/15 text-jade-deep";
+    insight = `同旅程最高單日廣度一致（${priorMax} 類）`;
+    insightClass = "text-jade-deep";
+  } else if (toGo > 0) {
+    badge = `差 ${toGo} 類`;
+    badgeClass = "bg-mist text-ink-soft";
+    insight = `再多記 ${toGo} 類就可以平旅程紀錄 ${priorMax} 類`;
+  } else if (tripAvg !== null && todayCount > tripAvg) {
+    insight = `高過過往有記帳日平均（約 ${tripAvg} 類）· 分類好齊`;
+    insightClass = "text-jade-deep";
+  } else if (tripAvg !== null) {
+    insight = `過往有記帳日平均約 ${tripAvg} 類`;
+  }
+
+  function onPickCategory(categoryId) {
+    if (!canFilter) return;
+    setFilterCategory(filterCategory === categoryId ? "all" : categoryId);
+  }
+
+  return (
+    <div className="rounded-2xl border border-[#e8dfd3] bg-gradient-to-br from-white via-[#faf5ff]/35 to-shell/30 px-3 py-2.5 shadow-[var(--shadow-soft)]">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[10px] font-bold uppercase tracking-wider text-ink-faint">今日分類廣度</p>
+        <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${badgeClass}`}>{badge}</span>
+      </div>
+      <div className="mt-2 flex items-end gap-3">
+        <div>
+          <p className="font-display text-4xl font-black text-ink">{todayCount}</p>
+          <p className="text-[10px] font-semibold text-ink-faint">個分類有使費</p>
+        </div>
+        {priorMax > 0 && (
+          <div className="mb-1 min-w-0 flex-1 rounded-xl bg-white/60 px-2.5 py-1.5">
+            <p className="text-[9px] font-bold uppercase tracking-wide text-ink-faint">旅程單日紀錄</p>
+            <p className="text-sm font-black text-ink">{priorMax} 類</p>
+            {priorDate && (
+              <p className="truncate text-[10px] font-semibold text-ink-faint">{formatShortDate(priorDate)}</p>
+            )}
+          </div>
+        )}
+      </div>
+      <div className="mt-2 flex gap-1.5 overflow-x-auto pb-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {ranked.map((cat) => {
+          const isFiltered = filterCategory === cat.id;
+          return (
+            <button
+              key={cat.id}
+              type="button"
+              onClick={() => onPickCategory(cat.id)}
+              disabled={!canFilter}
+              className={`flex shrink-0 items-center gap-1 rounded-full border px-2 py-1 text-[10px] font-bold transition active:scale-[0.98] disabled:cursor-default ${
+                isFiltered
+                  ? "border-jade/40 bg-jade/15 text-jade-deep"
+                  : "border-[#e8dfd3] bg-white/80 text-ink"
+              }`}
+            >
+              <span
+                className="h-2 w-2 shrink-0 rounded-full"
+                style={{ backgroundColor: cat.color }}
+                aria-hidden
+              />
+              <span className="max-w-[4.5rem] truncate">{cat.label}</span>
+            </button>
+          );
+        })}
+      </div>
+      <p className={`mt-2 text-[11px] font-semibold leading-snug ${insightClass}`}>{insight}</p>
+      {canFilter && (
+        <p className="mt-1 text-center text-[10px] font-semibold text-jade">撳分類籤篩選今日明細</p>
       )}
     </div>
   );

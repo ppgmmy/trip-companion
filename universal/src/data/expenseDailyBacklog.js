@@ -668,4 +668,10 @@ export const EXPENSE_DAILY_BACKLOG = [
     description: "以頒獎台視覺並列今日頭三名使費分類，附佔比與前三合計集中度，撳一下即可篩選該類明細。",
     pillar: "analysis",
   },
+  {
+    id: "today-category-breadth-record",
+    title: "今日分類廣度紀錄",
+    description: "統計今日有使費嘅分類數量，對照旅程單日最高紀錄同過往平均，破紀錄時即時慶祝，鼓勵記齊各類消費。",
+    pillar: "stickiness",
+  },
 ];
