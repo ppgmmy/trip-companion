@@ -1408,6 +1408,13 @@
       "id": "today-spend-time-window",
       "title": "今日消費時間窗",
       "description": "由首筆到末筆記帳時間計出今日消費橫跨幾耐，並推算每小時使費節奏，對照昨日同段係咪更密集，適合 shopping 日或散買日自我檢視。"
+    },
+    {
+      "date": "2027-01-02",
+      "id": "leader-category-day-streak",
+      "title": "連續主打分類日",
+      "description": "由今日往回數連續幾日都係同一分類最高使費，附迷你日曆條同累計金額，一眼知購物週或餐飲密集期。",
+      "cycle": true
     }
   ]
 }
