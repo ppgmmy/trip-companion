@@ -8157,6 +8157,187 @@ export function TodayCategoryBreadthRecordPanel({
   );
 }
 
+function spanMsForDateRows(rows) {
+  if (rows.length < 2) return null;
+  const sorted = [...rows].sort((a, b) => a.ts - b.ts);
+  const first = sorted[0].ts;
+  const last = sorted[sorted.length - 1].ts;
+  const span = last - first;
+  return span > 0 ? span : null;
+}
+
+function formatDurationZh(ms) {
+  if (ms == null || ms <= 0) return "—";
+  const mins = Math.round(ms / 60_000);
+  if (mins < 60) return `${mins} 分鐘`;
+  const hours = Math.floor(mins / 60);
+  const rem = mins % 60;
+  if (rem === 0) return `${hours} 小時`;
+  return `${hours} 小時 ${rem} 分`;
+}
+
+export function TodaySpendTimeWindowPanel({ trip, expenses }) {
+  const todayId = toDateId(new Date());
+  const yesterdayId = shiftDateId(todayId, -1);
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 60_000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const stats = useMemo(() => {
+    const tripEnd = trip.endDate || todayId;
+    if (!trip.startDate || todayId < trip.startDate || todayId > tripEnd) return null;
+
+    const withTs = expenses
+      .filter((e) => (Number(e.amount) || 0) > 0)
+      .map((e) => ({ entry: e, ts: expenseLogTimestamp(e), amount: Number(e.amount) || 0 }))
+      .filter((row) => row.ts != null);
+
+    const todayRows = withTs.filter((row) => row.entry.date === todayId);
+    const yesterdayRows = withTs.filter((row) => row.entry.date === yesterdayId);
+
+    const todayTotal = sumByDate(expenses, todayId);
+    if (todayTotal <= 0) return null;
+
+    if (todayRows.length < 2) {
+      return {
+        mode: "need-more",
+        todayCount: expenses.filter((e) => e.date === todayId).length,
+        todayWithTs: todayRows.length,
+      };
+    }
+
+    const sorted = [...todayRows].sort((a, b) => a.ts - b.ts);
+    const firstTs = sorted[0].ts;
+    const lastTs = sorted[sorted.length - 1].ts;
+    let spanMs = lastTs - firstTs;
+    const extendToNow = now - lastTs < 90 * 60_000;
+    if (extendToNow && now > lastTs) {
+      spanMs = now - firstTs;
+    }
+    spanMs = Math.max(spanMs, 30 * 60_000);
+
+    const ratePerHour = todayTotal / (spanMs / 3_600_000);
+
+    const ySpan = spanMsForDateRows(yesterdayRows);
+    const yTotal = sumByDate(expenses, yesterdayId);
+    const yRate = ySpan && yTotal > 0 ? yTotal / (ySpan / 3_600_000) : null;
+
+    let tripRates = [];
+    for (let cursor = trip.startDate; cursor < todayId; cursor = shiftDateId(cursor, 1)) {
+      const dayRows = withTs.filter((row) => row.entry.date === cursor);
+      const span = spanMsForDateRows(dayRows);
+      const total = sumByDate(expenses, cursor);
+      if (span && total > 0) tripRates.push(total / (span / 3_600_000));
+    }
+    const tripAvgRate =
+      tripRates.length > 0 ? tripRates.reduce((a, b) => a + b, 0) / tripRates.length : null;
+
+    return {
+      mode: "ok",
+      firstTs,
+      lastTs,
+      spanMs,
+      extendToNow,
+      todayCount: todayRows.length,
+      todayTotal,
+      ratePerHour,
+      ySpan,
+      yRate,
+      tripAvgRate,
+    };
+  }, [expenses, now, todayId, trip, yesterdayId]);
+
+  if (!isFeatureEnabled("today-spend-time-window")) return null;
+  if (!stats) return null;
+
+  if (stats.mode === "need-more") {
+    return (
+      <div className="rounded-2xl border border-[#e8dfd3] bg-gradient-to-br from-white to-shell/40 px-3 py-2.5 shadow-[var(--shadow-soft)]">
+        <p className="text-[10px] font-bold uppercase tracking-wider text-ink-faint">今日消費時間窗</p>
+        <p className="mt-1 font-display text-lg font-black text-ink">再記多一筆就睇到節奏</p>
+        <p className="mt-1 text-center text-[11px] font-semibold text-ink-soft">
+          已有 {stats.todayWithTs} 筆帶時間戳（共 {stats.todayCount} 筆）· 至少 2 筆先可以計消費橫跨幾耐
+        </p>
+      </div>
+    );
+  }
+
+  const {
+    firstTs,
+    lastTs,
+    spanMs,
+    extendToNow,
+    todayCount,
+    todayTotal,
+    ratePerHour,
+    ySpan,
+    yRate,
+    tripAvgRate,
+  } = stats;
+
+  let badge = formatDurationZh(spanMs);
+  let badgeClass = "bg-shell text-ink-soft";
+  let insight = `今日 ${todayCount} 筆橫跨約 ${formatDurationZh(spanMs)}`;
+  let insightClass = "text-ink-soft";
+
+  if (yRate != null && ratePerHour > yRate * 1.35) {
+    badge = "較密";
+    badgeClass = "bg-coral/12 text-coral";
+    insight = `每小時節奏比昨日快約 ${Math.round(((ratePerHour - yRate) / yRate) * 100)}% · 留意爆買時段`;
+    insightClass = "text-coral";
+  } else if (yRate != null && ratePerHour < yRate * 0.7) {
+    badge = "較疏";
+    badgeClass = "bg-jade/15 text-jade-deep";
+    insight = `消費比昨日分散 · 節奏收慢${ySpan ? `（昨日橫跨 ${formatDurationZh(ySpan)}）` : ""}`;
+    insightClass = "text-jade-deep";
+  } else if (tripAvgRate != null && ratePerHour > tripAvgRate * 1.4) {
+    badge = "快節奏";
+    badgeClass = "bg-[#ffedd5] text-[#c2410c]";
+    insight = `高過旅程有時間戳日平均節奏 · 短時間集中使費`;
+    insightClass = "text-[#c2410c]";
+  } else if (tripAvgRate != null && ratePerHour < tripAvgRate * 0.65) {
+    insight = `低過旅程平均 · 今日消費拉得更長`;
+    insightClass = "text-jade-deep";
+  } else if (yRate == null && tripAvgRate == null) {
+    insight = "首日有時間戳參考 · 之後會同昨日同旅程對比";
+  }
+
+  return (
+    <div className="rounded-2xl border border-[#e8dfd3] bg-gradient-to-br from-white via-[#ecfdf5]/25 to-shell/30 px-3 py-2.5 shadow-[var(--shadow-soft)]">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[10px] font-bold uppercase tracking-wider text-ink-faint">今日消費時間窗</p>
+        <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${badgeClass}`}>{badge}</span>
+      </div>
+      <div className="mt-2 flex items-end justify-between gap-3">
+        <div className="min-w-0">
+          <p className="font-display text-2xl font-black tabular-nums text-ink">
+            {formatShortClock(firstTs)}
+            <span className="mx-1 text-base font-bold text-ink-faint">→</span>
+            {formatShortClock(lastTs)}
+            {extendToNow && <span className="ml-1 text-[10px] font-semibold text-ink-faint">至今</span>}
+          </p>
+          <p className="text-[10px] font-semibold text-ink-faint">{todayCount} 筆 · 合計 {formatMoney(todayTotal, trip.targetCurrency)}</p>
+        </div>
+        <div className="shrink-0 rounded-xl bg-white/70 px-2.5 py-1.5 text-right">
+          <p className="text-[9px] font-bold uppercase tracking-wide text-ink-faint">節奏</p>
+          <p className="text-sm font-black text-jade-deep">{formatMoney(ratePerHour, trip.targetCurrency)}</p>
+          <p className="text-[10px] font-semibold text-ink-faint">/ 小時</p>
+        </div>
+      </div>
+      <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#efe9e0]">
+        <div
+          className="h-full rounded-full bg-gradient-to-r from-jade/40 to-jade"
+          style={{ width: `${Math.min(100, Math.max(12, Math.round((spanMs / (14 * 3_600_000)) * 100)))}%` }}
+        />
+      </div>
+      <p className={`mt-2 text-[11px] font-semibold leading-snug ${insightClass}`}>{insight}</p>
+    </div>
+  );
+}
+
 export function YesterdayQuickAddBar({ trip, expenses, entryDate, onSetEntryDate }) {
   const todayId = toDateId(new Date());
   const yesterdayId = shiftDateId(todayId, -1);

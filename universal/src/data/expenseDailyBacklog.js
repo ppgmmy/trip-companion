@@ -674,4 +674,10 @@ export const EXPENSE_DAILY_BACKLOG = [
     description: "統計今日有使費嘅分類數量，對照旅程單日最高紀錄同過往平均，破紀錄時即時慶祝，鼓勵記齊各類消費。",
     pillar: "stickiness",
   },
+  {
+    id: "today-spend-time-window",
+    title: "今日消費時間窗",
+    description: "由首筆到末筆記帳時間計出今日消費橫跨幾耐，並推算每小時使費節奏，對照昨日同段係咪更密集，適合 shopping 日或散買日自我檢視。",
+    pillar: "convenience",
+  },
 ];

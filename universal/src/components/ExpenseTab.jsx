@@ -82,6 +82,7 @@ import {
   TodayLeaderRunnerUpGapPanel,
   TodayTopThreePodiumPanel,
   TodayCategoryBreadthRecordPanel,
+  TodaySpendTimeWindowPanel,
   EveningLoggingNudgePanel,
   MorningLoggingBriefPanel,
   RemainingBudgetCountdownPanel,
@@ -1021,6 +1022,8 @@ export default function ExpenseTab({
               filterCategory={filterCategory}
               setFilterCategory={setFilterCategory}
             />
+
+            <TodaySpendTimeWindowPanel trip={trip} expenses={expenses} />
 
             <LeaderCategorySevenDayTrendPanel
               trip={trip}

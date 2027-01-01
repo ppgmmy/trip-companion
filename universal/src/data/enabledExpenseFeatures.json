@@ -109,9 +109,10 @@
     "leader-category-day-streak",
     "today-leader-runner-up-gap",
     "today-top-three-podium",
-    "today-category-breadth-record"
+    "today-category-breadth-record",
+    "today-spend-time-window"
   ],
-  "updatedAt": "2026-12-31T17:49:33.240Z",
-  "lastFeatureId": "today-leader-category-vs-yesterday",
-  "lastTitle": "今日主打分類 vs 昨日同類"
+  "updatedAt": "2027-01-01T02:10:00.000Z",
+  "lastFeatureId": "today-spend-time-window",
+  "lastTitle": "今日消費時間窗"
 }
