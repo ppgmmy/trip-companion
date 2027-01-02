@@ -11483,6 +11483,132 @@ export function ExpenseTimeOfDayPanel({ trip, expenses }) {
   );
 }
 
+function bucketAmountsFromList(list) {
+  const map = Object.fromEntries(EXPENSE_TIME_BUCKETS.map((b) => [b.id, 0]));
+  let grand = 0;
+  for (const e of list) {
+    const amt = Number(e.amount) || 0;
+    if (amt <= 0) continue;
+    const bucket = bucketForHour(expenseLogHour(e));
+    map[bucket.id] = (map[bucket.id] || 0) + amt;
+    grand += amt;
+  }
+  return { map, grand };
+}
+
+/** 今日各時段佔比 vs 全趟平均，旅人可分辨「夜買日」或早餐密集日。 */
+export function TodayDaypartVsTripPanel({ trip, expenses }) {
+  const todayId = toDateId(new Date());
+
+  const stats = useMemo(() => {
+    const tripEnd = trip.endDate || todayId;
+    if (!trip.startDate || todayId < trip.startDate || todayId > tripEnd) return null;
+
+    const todayEntries = expenses.filter((e) => e.date === todayId && (Number(e.amount) || 0) > 0);
+    const todayTotal = todayEntries.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+    if (todayTotal <= 0) return null;
+
+    const { map: todayMap } = bucketAmountsFromList(todayEntries);
+    const tripPositive = expenses.filter((e) => (Number(e.amount) || 0) > 0);
+    const { map: tripMap, grand: tripGrand } = bucketAmountsFromList(tripPositive);
+    if (tripGrand <= 0) return null;
+
+    const rows = EXPENSE_TIME_BUCKETS.map((b) => {
+      const todayAmt = todayMap[b.id] || 0;
+      const tripAmt = tripMap[b.id] || 0;
+      const todayPct = (todayAmt / todayTotal) * 100;
+      const tripPct = (tripAmt / tripGrand) * 100;
+      return { ...b, todayAmt, todayPct, tripPct, deltaPp: todayPct - tripPct };
+    });
+
+    const activeToday = rows.filter((r) => r.todayAmt > 0);
+    if (activeToday.length === 0) return null;
+
+    const hottest = [...rows].sort((a, b) => b.deltaPp - a.deltaPp)[0];
+    const coldest = [...rows].sort((a, b) => a.deltaPp - b.deltaPp)[0];
+    const topSpend = [...rows].sort((a, b) => b.todayAmt - a.todayAmt)[0];
+
+    return { rows, todayTotal, tripGrand, hottest, coldest, topSpend, activeCount: activeToday.length };
+  }, [expenses, todayId, trip]);
+
+  if (!isFeatureEnabled("today-daypart-vs-trip")) return null;
+  if (!stats) return null;
+
+  const { rows, hottest, coldest, topSpend, activeCount } = stats;
+  const maxTodayPct = Math.max(...rows.map((r) => r.todayPct), 1);
+
+  let badge = `${activeCount} 段`;
+  let badgeClass = "bg-shell text-ink-soft";
+  let insight = "今日時段分佈同旅程平均相近";
+  let insightClass = "text-ink-soft";
+
+  if (hottest.deltaPp >= 18 && hottest.todayAmt > 0) {
+    badge = "偏離";
+    badgeClass = "bg-coral/12 text-coral";
+    insight = `${hottest.emoji} ${hottest.label}佔今日 ${Math.round(hottest.todayPct)}%，高過旅程平均 ${Math.round(hottest.deltaPp)} 個百分點 · 留意該時段節奏`;
+    insightClass = "text-coral";
+  } else if (hottest.deltaPp >= 10 && hottest.todayAmt > 0) {
+    badge = "升溫";
+    badgeClass = "bg-[#ffedd5] text-[#c2410c]";
+    insight = `今日 ${hottest.label}使費偏多（+${Math.round(hottest.deltaPp)}pp vs 旅程），${topSpend.label}仍係今日大頭`;
+    insightClass = "text-[#c2410c]";
+  } else if (coldest.deltaPp <= -12 && coldest.todayAmt === 0) {
+    badge = "較疏";
+    badgeClass = "bg-jade/15 text-jade-deep";
+    insight = `今日未喺「${coldest.label}」使費，旅程平均約 ${Math.round(coldest.tripPct)}% · 節奏比平時集中`;
+    insightClass = "text-jade-deep";
+  } else if (topSpend.todayPct >= 50) {
+    insight = `${topSpend.emoji} 今日幾乎集中喺${topSpend.label}（${Math.round(topSpend.todayPct)}%）`;
+    insightClass = "text-jade-deep";
+  }
+
+  return (
+    <div className="rounded-2xl border border-[#e8dfd3] bg-gradient-to-br from-white via-[#fff7ed]/30 to-shell/25 px-3 py-2.5 shadow-[var(--shadow-soft)]">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[10px] font-bold uppercase tracking-wider text-ink-faint">今日時段 vs 旅程</p>
+        <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${badgeClass}`}>{badge}</span>
+      </div>
+      <p className="mt-0.5 text-[10px] font-semibold text-ink-faint">實線＝今日佔比 · 虛線刻度＝全趟平均</p>
+      <ul className="mt-2 space-y-1.5">
+        {rows.map((row) => {
+          const barW = Math.max(row.todayAmt > 0 ? 5 : 0, Math.round((row.todayPct / maxTodayPct) * 100));
+          const tripTick = Math.min(100, Math.round(row.tripPct));
+          const isHot = hottest.todayAmt > 0 && row.id === hottest.id && hottest.deltaPp >= 8;
+          return (
+            <li key={row.id} className={row.todayAmt <= 0 ? "opacity-45" : undefined}>
+              <div className="flex items-center justify-between gap-2 text-[11px]">
+                <span className={`font-bold ${isHot ? "text-coral" : "text-ink-soft"}`}>
+                  {row.emoji} {row.label}
+                </span>
+                <span className="shrink-0 font-display text-sm font-black text-ink">
+                  {row.todayAmt > 0 ? formatMoney(row.todayAmt, trip.targetCurrency) : "—"}
+                  {row.todayAmt > 0 && (
+                    <span className="ml-1 text-[10px] font-bold text-ink-faint">{Math.round(row.todayPct)}%</span>
+                  )}
+                </span>
+              </div>
+              <div className="relative mt-0.5 h-2 overflow-hidden rounded-full bg-[#efe9e0]">
+                <div
+                  className={`absolute inset-y-0 left-0 rounded-full ${isHot ? "bg-coral/80" : "bg-jade/60"}`}
+                  style={{ width: `${barW}%` }}
+                />
+                {row.tripPct >= 2 && (
+                  <div
+                    className="absolute top-0 h-full w-0.5 bg-ink/35"
+                    style={{ left: `${tripTick}%` }}
+                    title={`旅程平均 ${Math.round(row.tripPct)}%`}
+                  />
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <p className={`mt-2 text-center text-[11px] font-semibold leading-snug ${insightClass}`}>{insight}</p>
+    </div>
+  );
+}
+
 export function LedgerJumpTodayBar({
   trip,
   listTodayOnly,

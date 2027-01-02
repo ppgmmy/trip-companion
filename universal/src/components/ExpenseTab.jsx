@@ -83,6 +83,7 @@ import {
   TodayTopThreePodiumPanel,
   TodayCategoryBreadthRecordPanel,
   TodaySpendTimeWindowPanel,
+  TodayDaypartVsTripPanel,
   EveningLoggingNudgePanel,
   MorningLoggingBriefPanel,
   RemainingBudgetCountdownPanel,
@@ -1024,6 +1025,8 @@ export default function ExpenseTab({
             />
 
             <TodaySpendTimeWindowPanel trip={trip} expenses={expenses} />
+
+            <TodayDaypartVsTripPanel trip={trip} expenses={expenses} />
 
             <LeaderCategorySevenDayTrendPanel
               trip={trip}

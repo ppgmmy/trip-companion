@@ -680,4 +680,10 @@ export const EXPENSE_DAILY_BACKLOG = [
     description: "由首筆到末筆記帳時間計出今日消費橫跨幾耐，並推算每小時使費節奏，對照昨日同段係咪更密集，適合 shopping 日或散買日自我檢視。",
     pillar: "convenience",
   },
+  {
+    id: "today-daypart-vs-trip",
+    title: "今日時段 vs 旅程",
+    description: "對比今日清晨至深夜五段使費佔比同全趟平均，標出今日偏離節奏嘅時段，一眼知係咪夜間掃貨日或早起密集消費。",
+    pillar: "analysis",
+  },
 ];
